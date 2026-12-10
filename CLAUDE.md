@@ -37,6 +37,7 @@ Every change keeps these. Each has an ADR with the why.
 - Before opening a PR, run the code-review, simplify and security-review skills.
 - A PR is done when typecheck, lint and tests pass and every lesson from it is recorded (next section).
 - Use the terms in `GLOSSARY.md` in code, tickets and UI text.
+- TypeScript stays on 6.0.x: TypeScript 7 (the Go port) is npm `latest`, but typescript-eslint supports only `<6.1`. `@types/node` matches the Node major we run (24), not npm `latest`.
 - Text files are UTF-8. Windows PowerShell 5.1 redirection (`>`, `echo >>`) writes UTF-16, so create files with the editor tools or Bash. If git shows a text file as `Bin` in a diff, check its encoding with `file <path>`.
 
 ## Keeping context across sessions
