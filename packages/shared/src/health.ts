@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-/** Response of GET /health: the API is up and can reach Postgres. */
+/** Response of GET /health: whether the API is up and can reach Postgres. */
 export const healthResponseSchema = z.object({
-  status: z.literal('ok'),
-  database: z.literal('ok'),
+  status: z.enum(['ok', 'error']),
+  database: z.enum(['ok', 'unreachable']),
 });
 
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
