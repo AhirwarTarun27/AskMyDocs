@@ -32,6 +32,7 @@ Every change keeps these. Each has an ADR with the why.
 ## How we work
 
 - Work arrives as GitHub issues: one issue, one branch, one PR, merged with a merge commit so the small commits stay in history.
+- Branch names: `<type>/<issue-number>-<short-slug>`, with the commit types (feat, fix, refactor, docs, test, chore), e.g. `feat/4-accounts`.
 - Test-first (tdd skill) for the invariants and the citation check. Tests run against the real Postgres in Docker; mock only third-party HTTP such as Groq.
 - Before opening a PR, run the code-review, simplify and security-review skills.
 - A PR is done when typecheck, lint and tests pass and every lesson from it is recorded (next section).
