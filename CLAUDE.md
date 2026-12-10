@@ -56,3 +56,17 @@ A new session knows only what is written down.
 - `docs/research/`: verified library and service facts, each with the version it was checked against.
 - `docs/ai-log.md`: AI mistakes caught, for the submission.
 - `docs/design.md` (created in setup step 6): the visual design. Read before UI work.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on this repo, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain.md`.

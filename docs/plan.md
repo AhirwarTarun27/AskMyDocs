@@ -5,7 +5,7 @@ The order of work and the current defaults. Reasons live in `docs/adr/`. Once st
 ## Setup
 
 - [x] 1. **Docs:** ADRs, glossary, plan, AI log, README outline, CLAUDE.md v1.
-- [ ] 2. **Tooling:** install the frontend-design and supabase-postgres-best-practices skills; install the `gh` CLI and run `gh auth login`; run `/setup-matt-pocock-skills` (tracker: GitHub issues); add `.claude/settings.json` guardrails (block reading or editing `.env`, block risky git commands).
+- [x] 2. **Tooling:** install the frontend-design and supabase-postgres-best-practices skills; install the `gh` CLI and run `gh auth login`; run `/setup-matt-pocock-skills` (tracker: GitHub issues); add `.claude/settings.json` guardrails (block reading or editing `.env`, block risky git commands).
 - [ ] 3. **Spec and tickets:** `/mattpocock-skills:to-spec`, then `/mattpocock-skills:to-tickets`. Ticket 1 is the scaffold.
 - [ ] 4. **Research notes** in `docs/research/`: Better Auth with Express and Drizzle; Drizzle with pgvector; transformers.js running bge-small-en-v1.5 in Node; pg-boss; the Groq SDK, live model list and free limits; PDF text extraction that keeps page numbers.
 - [ ] 5. **Scaffold** (ticket 1): npm workspaces; `create-next-app` (TypeScript, Tailwind, App Router); Express with TypeScript; `packages/shared`; Vitest; ESLint and Prettier; Docker Compose with Postgres and pgvector; Drizzle config and the first migration; `.env.example`; pre-commit checks (typecheck, lint, secret scan); GitHub Actions CI; a health-check route the web page calls. Done when `docker compose up`, typecheck, lint and tests pass and `CLAUDE.md` lists the real commands.
