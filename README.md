@@ -55,5 +55,9 @@ Each decision has a short record in [`docs/adr/`](docs/adr/):
 ## AI setup
 
 - [`CLAUDE.md`](CLAUDE.md): rules, invariants, and how context is kept across sessions. Folder-level `CLAUDE.md` files hold area-specific lessons.
-- Skills used: grilling (planning), research, domain-modeling, prototype, tdd, diagnosing-bugs, code-review, simplify, security-review, pr, to-spec, to-tickets, frontend-design, supabase-postgres-best-practices.
+- Skills used: grilling (planning), research, domain-modeling, prototype, tdd, diagnosing-bugs, code-review, simplify, security-review, pr, to-spec, to-tickets, frontend-design, supabase-postgres-best-practices. Where each comes from:
+  - [`.claude/settings.json`](.claude/settings.json) `enabledPlugins`: [mattpocock-skills](https://github.com/mattpocock/skills) and Anthropic's frontend-design, both from the official plugin marketplace. Claude Code offers to install them when the repo is opened.
+  - [`.claude/skills/`](.claude/skills/): supabase-postgres-best-practices, copied (MIT) from [supabase/agent-skills](https://github.com/supabase/agent-skills) at `c9be0e9`, because its plugin also adds a hosted Supabase connection we don't use.
+  - Built into Claude Code: simplify, security-review.
+- [`.claude/settings.json`](.claude/settings.json) also holds guardrails: the AI cannot read or edit `.env` files or run destructive git commands.
 - [`docs/ai-log.md`](docs/ai-log.md): every place the AI was wrong and how it was caught. The one we highlight: _(to come)_.
