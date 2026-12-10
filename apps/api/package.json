@@ -10,6 +10,7 @@
     "db:generate": "drizzle-kit generate"
   },
   "devDependencies": {
+    "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
@@ -19,6 +20,7 @@
   },
   "dependencies": {
     "@askmydocs/shared": "*",
+    "cors": "^2.8.6",
     "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",
     "pg": "^8.23.1",
