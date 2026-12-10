@@ -1,4 +1,4 @@
-# ChatWithDocs
+# AskMyDocs
 
 Upload your own documents and ask questions in plain language. Every answer comes only from your documents, with a citation you can check. When your documents don't say, the app tells you so instead of guessing.
 

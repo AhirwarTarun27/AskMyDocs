@@ -1,4 +1,4 @@
-# ChatWithDocs
+# AskMyDocs
 
 Anyone signs up, uploads their own PDFs, and asks questions answered only from those documents, each claim backed by a checked citation. A ViralLens take-home: `docs/brief.md` holds what the reviewers asked for and will test.
 
