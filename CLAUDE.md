@@ -1,0 +1,57 @@
+# ChatWithDocs
+
+Anyone signs up, uploads their own PDFs, and asks questions answered only from those documents, each claim backed by a checked citation. A ViralLens take-home: `docs/brief.md` holds what the reviewers asked for and will test.
+
+## Layout
+
+npm workspaces monorepo. The scaffold ticket creates it; until then this section is the plan.
+
+- `apps/web`: Next.js App Router + Tailwind. A client of the Express API only; all data comes over HTTP.
+- `apps/api`: Express API, plus the processing worker (a second entry point in the same code).
+- `packages/shared`: zod schemas for every request and response, used by both apps.
+
+Stack: Postgres + pgvector via Drizzle, Better Auth (database sessions), pg-boss job queue, local embeddings (transformers.js, bge-small-en-v1.5), Groq for answers. The reasons live in `docs/adr/`.
+
+## Commands
+
+The scaffold ticket adds them here, from the `package.json` scripts.
+
+## Invariants
+
+Every change keeps these. Each has an ADR with the why.
+
+1. **Owner scoping.** All user-data reads and writes go through the data-access module in `apps/api`, and every function there takes the owner's userId. Each new data path ships with a test proving another user cannot read, search or delete it. Postgres Row-Level Security adds a second lock in phase 2.
+2. **Latest Version only.** Only a Document's Latest Version answers, and only once Ready; while it is Processing, the Document answers nothing. (ADR 0006)
+3. **Delete means gone.** Deleting a Document removes its Versions, Chunks and Embeddings in one transaction and turns Answers that cited it into Tombstones. Uploaded file bytes are deleted once processed. (ADR 0007)
+4. **Verified Citations.** An Answer shows a Citation only when its quote appears word-for-word in the cited Chunk; with none verified, the user gets the Not-Found Answer. (ADR 0004)
+5. **Document text is untrusted data.** It enters prompts inside delimiters as material to quote, and Answers render as text or markdown with HTML disabled.
+6. **Logs hold ids, counts and timings only.** Document text, Questions and Answers stay out of logs.
+7. **Free tiers only.** Flag anything that would cost money to Tarun before using it. (ADR 0002)
+8. **Secrets live in `.env`** (gitignored); `.env.example` lists the names with empty values.
+
+## How we work
+
+- Work arrives as GitHub issues: one issue, one branch, one PR, merged with a merge commit so the small commits stay in history.
+- Test-first (tdd skill) for the invariants and the citation check. Tests run against the real Postgres in Docker; mock only third-party HTTP such as Groq.
+- Before opening a PR, run the code-review, simplify and security-review skills.
+- A PR is done when typecheck, lint and tests pass and every lesson from it is recorded (next section).
+- Use the terms in `GLOSSARY.md` in code, tickets and UI text.
+
+## Keeping context across sessions
+
+A new session knows only what is written down.
+
+- **Look before searching.** Before a web search or guessing a library API, read `docs/research/` and the `CLAUDE.md` of the folder you are working in.
+- **Record every lesson.** A lesson is anything that cost a detour: a wrong API, a config trap, a dead end. In the same commit as the fix, add one line to the nearest `CLAUDE.md` (folder-specific traps go in `apps/*/CLAUDE.md`), or write a research note for longer findings. When the AI caused it, also add an entry to `docs/ai-log.md`.
+- **Decisions are append-only.** Changing a settled decision means a new ADR that supersedes the old one.
+- **Keep this file under ~150 lines.** Move detail into a folder `CLAUDE.md` or `docs/` and link it.
+- **Stopping mid-ticket:** suggest Tarun runs `/mattpocock-skills:handoff`, which writes a note pointing at the issue and branch.
+
+## Docs
+
+- `docs/plan.md`: order of work, MVP slices, phase 2 order, current defaults (limits, chunk sizes). Read when picking up work.
+- `docs/adr/`: why each hard decision went the way it did. Read before changing storage, auth, models, processing or hosting.
+- `GLOSSARY.md`: the project's words.
+- `docs/research/`: verified library and service facts, each with the version it was checked against.
+- `docs/ai-log.md`: AI mistakes caught, for the submission.
+- `docs/design.md` (created in setup step 6): the visual design. Read before UI work.
