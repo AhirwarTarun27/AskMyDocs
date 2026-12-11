@@ -4,7 +4,7 @@ Anyone signs up, uploads their own PDFs, and asks questions answered only from t
 
 ## Layout
 
-npm workspaces monorepo. The scaffold ticket creates it; until then this section is the plan.
+npm workspaces monorepo.
 
 - `apps/web`: Next.js App Router + Tailwind. A client of the Express API only; all data comes over HTTP.
 - `apps/api`: Express API, plus the processing worker (a second entry point in the same code).
@@ -23,7 +23,8 @@ Run from the repo root. Copy `.env.example` to `.env` first.
 - `npm run format` / `npm run format:check`: Prettier (code and config; Markdown is skipped).
 - `npm run secretlint`: secret scan of the whole repo.
 - `npm run db:generate -w @askmydocs/api`: new migration from `apps/api/src/db/schema.ts`.
-- `npm run build -w @askmydocs/web`: production build.
+- `npm run build -w @askmydocs/web`, then `npm start -w @askmydocs/web`: production build and server.
+- `npm start -w @askmydocs/api`: API without watch mode.
 
 The pre-commit hook (husky) runs secretlint on staged files, then typecheck, lint and format check. CI (`.github/workflows/ci.yml`) runs all of the above plus tests and the web build on pull requests and pushes to `main`.
 
