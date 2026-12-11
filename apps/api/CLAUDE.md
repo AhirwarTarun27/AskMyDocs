@@ -6,3 +6,4 @@
 - npm 11 skips esbuild's postinstall (allowScripts). Harmless: the binary ships as `@esbuild/<platform>`.
 - `npm audit` flags an old esbuild inside drizzle-kit (dev server advisory). drizzle-kit never starts that server and is dev-only; the suggested fix downgrades drizzle-kit, so leave it.
 - secretlint flags any `user:password@` connection URL, even a fake one in a test. A dummy URL only needs host and port (`postgres://127.0.0.1:1/none` is refused without credentials).
+- zod's `.default()` applies only to `undefined`, but a `.env` copied from `.env.example` sets empty strings (`z.coerce.number()` turns `''` into 0). `loadConfig` drops empty values first; keep that when adding variables.

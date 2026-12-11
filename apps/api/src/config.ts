@@ -8,7 +8,8 @@ const envSchema = z.object({
 
 export type Config = z.infer<typeof envSchema>;
 
-/** Reads and validates the environment once, at startup. */
+/** Reads and validates the environment once, at startup. Empty values count as unset. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  return envSchema.parse(env);
+  const setValues = Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ''));
+  return envSchema.parse(setValues);
 }
