@@ -15,10 +15,14 @@ export const API_URL = z.url().parse(process.env.NEXT_PUBLIC_API_URL || 'http://
 /** Shown when a request to the API gets no answer at all. */
 export const apiUnreachable = "Can't reach the API. Check that it is running.";
 
+/** Shown for a failure whose body is no ApiError, such as a proxy's HTML error page. */
+const apiFailed = 'The request failed. Try again.';
+
 /**
  * What every API call resolves to: the parsed data, no session (401), no answer at all,
- * or the server's ApiError message. A response that breaks the shared contract is a bug,
- * not a result: the call rejects, and the component rethrows it during render for error.tsx.
+ * or a failure with the server's ApiError message. A success whose body breaks the shared
+ * contract is a bug, not a result: the call rejects, and the component rethrows it during
+ * render for error.tsx.
  */
 export type ApiResult<T> =
   | { kind: 'ok'; data: T }
@@ -28,7 +32,8 @@ export type ApiResult<T> =
 
 /** GET /health: whether the API, and the database behind it, can be reached. */
 export function getHealth(): Promise<ApiResult<HealthResponse>> {
-  return request('/health', healthResponseSchema);
+  // A database outage answers 503 with the health body itself.
+  return request('/health', healthResponseSchema, {}, [503]);
 }
 
 /** GET /workspace: the signed-in User and their Documents. */
@@ -43,11 +48,15 @@ export function uploadDocument(file: File): Promise<ApiResult<DocumentResponse>>
   return request('/documents', documentResponseSchema, { method: 'POST', body });
 }
 
-/** The only place the web app calls fetch: always with the session cookie, always parsed. */
+/**
+ * The only place the web app calls fetch: always with the session cookie, always parsed.
+ * `dataStatuses` lists failure statuses whose body is still `schema`, not an ApiError.
+ */
 async function request<T>(
   path: string,
   schema: z.ZodType<T>,
-  init?: RequestInit,
+  init: RequestInit = {},
+  dataStatuses: number[] = [],
 ): Promise<ApiResult<T>> {
   let res: Response;
   try {
@@ -56,9 +65,9 @@ async function request<T>(
     return { kind: 'unreachable' };
   }
   if (res.status === 401) return { kind: 'logged-out' };
-  const body: unknown = await res.json();
-  const refusal = res.ok ? undefined : apiErrorSchema.safeParse(body).data;
-  if (refusal) return { kind: 'error', message: refusal.error };
-  // GET /health answers 503 with its own schema, so a failure body that is no ApiError is parsed too.
-  return { kind: 'ok', data: schema.parse(body) };
+  if (!res.ok && !dataStatuses.includes(res.status)) {
+    const body: unknown = await res.json().catch(() => null);
+    return { kind: 'error', message: apiErrorSchema.safeParse(body).data?.error ?? apiFailed };
+  }
+  return { kind: 'ok', data: schema.parse(await res.json()) };
 }
