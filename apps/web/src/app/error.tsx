@@ -2,7 +2,7 @@
 
 import { SiteHeader } from '@/components/site-header';
 
-interface ErrorProps {
+export interface ErrorProps {
   /** Never shown: its text could hold anything, Document text included. */
   error: unknown;
   /** Fetches and renders the failed segment again. */

@@ -1,6 +1,5 @@
 import { Public_Sans, Source_Serif_4 } from 'next/font/google';
 import type { ReactNode } from 'react';
-import { themeScript } from '@/lib/theme';
 
 // The app's voice (UI and Answers) is Public Sans; text quoted from a Document is Source Serif 4.
 const publicSans = Public_Sans({
@@ -32,9 +31,3 @@ export function HtmlShell({ head, children }: { head?: ReactNode; children: Reac
     </html>
   );
 }
-
-/**
- * Sets data-theme before first paint. Only in the server-rendered root layout: React never
- * runs a <script> it renders in the browser, as global-error.tsx is (ThemeToggle covers that).
- */
-export const themeHead = <script dangerouslySetInnerHTML={{ __html: themeScript }} />;
