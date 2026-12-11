@@ -14,7 +14,18 @@ Stack: Postgres + pgvector via Drizzle, Better Auth (database sessions), pg-boss
 
 ## Commands
 
-The scaffold ticket adds them here, from the `package.json` scripts.
+Run from the repo root. Copy `.env.example` to `.env` first.
+
+- `docker compose up -d`: Postgres with pgvector on `localhost:5433`.
+- `npm run dev -w @askmydocs/api`: API on `:4000`; applies pending migrations on start.
+- `npm run dev -w @askmydocs/web`: web app on `:3000`.
+- `npm run typecheck`, `npm run lint`, `npm test`: all workspaces. Tests need the database up.
+- `npm run format` / `npm run format:check`: Prettier (code and config; Markdown is skipped).
+- `npm run secretlint`: secret scan of the whole repo.
+- `npm run db:generate -w @askmydocs/api`: new migration from `apps/api/src/db/schema.ts`.
+- `npm run build -w @askmydocs/web`: production build.
+
+The pre-commit hook (husky) runs secretlint on staged files, then typecheck, lint and format check. CI (`.github/workflows/ci.yml`) runs all of the above plus tests and the web build on pull requests and pushes to `main`.
 
 ## Invariants
 
