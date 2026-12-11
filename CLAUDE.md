@@ -35,7 +35,7 @@ The pre-commit hook (husky) runs secretlint on staged files, then typecheck, lin
 
 Every change keeps these. Each has an ADR with the why.
 
-1. **Owner scoping.** All user-data reads and writes go through the data-access module in `apps/api`, and every function there takes the owner's userId. Each new data path ships with a test proving another user cannot read, search or delete it. Postgres Row-Level Security adds a second lock in phase 2.
+1. **Owner scoping.** All user-data reads and writes go through a feature's `apps/api/src/modules/*/data.ts`, and every function there takes the owner's userId. Each data path has an isolation test proving another user cannot read, search or delete it. Postgres Row-Level Security adds a second lock in phase 2.
 2. **Latest Version only.** Only a Document's Latest Version answers, and only once Ready; while it is Processing, the Document answers nothing. (ADR 0006)
 3. **Delete means gone.** Deleting a Document removes its Versions, Chunks and Embeddings in one transaction and turns Answers that cited it into Tombstones. Uploaded file bytes are deleted once processed. (ADR 0007)
 4. **Verified Citations.** An Answer shows a Citation only when its quote appears word-for-word in the cited Chunk; with none verified, the user gets the Not-Found Answer. (ADR 0004)
