@@ -15,6 +15,20 @@
       "when": 1796976477653,
       "tag": "0001_accounts-and-documents",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796984823006,
+      "tag": "0002_upload-and-processing",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796987156127,
+      "tag": "0003_version-page-count-required",
+      "breakpoints": true
     }
   ]
 }

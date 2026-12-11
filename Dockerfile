@@ -13,6 +13,13 @@ WORKDIR /app/apps/api
 EXPOSE 4000
 CMD ["node", "--import", "tsx", "src/server.ts"]
 
+FROM deps AS worker
+WORKDIR /app/apps/api
+# Download the embedding model at build time, so a fresh container never waits on the Hub.
+RUN node --import tsx --input-type=module \
+  --eval "await (await import('./src/processing/embedder.ts')).loadEmbedder()"
+CMD ["node", "--import", "tsx", "src/worker.ts"]
+
 FROM deps AS web
 WORKDIR /app/apps/web
 RUN npm run build

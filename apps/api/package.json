@@ -9,11 +9,13 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
+    "db:studio": "drizzle-kit studio",
     "lint": "eslint"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
     "drizzle-kit": "^0.31.11",
@@ -23,12 +25,16 @@
   },
   "dependencies": {
     "@askmydocs/shared": "*",
+    "@huggingface/transformers": "^4.3.2",
     "better-auth": "^1.7.30",
     "cors": "^2.8.6",
     "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",
+    "multer": "^2.5.0",
     "pg": "^8.23.1",
+    "pg-boss": "^12.41.0",
     "tsx": "^4.23.15",
+    "unpdf": "^3.0.0",
     "zod": "^4.6.7"
   }
 }

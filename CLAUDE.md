@@ -16,15 +16,16 @@ Stack: Postgres + pgvector via Drizzle, Better Auth (database sessions), pg-boss
 
 Run from the repo root. Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD` and `BETTER_AUTH_SECRET` first: `docker compose`, the API and the tests all need them.
 
-- `docker compose up --build`: everything in Docker: Postgres (`localhost:5433`), API (`:4000`), web app (`:3000`).
+- `docker compose up --build`: everything in Docker: Postgres (`localhost:5433`), API (`:4000`), Processing worker (embedding model baked into its image), web app (`:3000`).
 - `docker compose up -d db`: only Postgres, for working with the dev servers below (they use the same ports as the API and web containers).
 - `npm run dev -w @askmydocs/api`: API on `:4000`; applies pending migrations on start.
 - `npm run dev -w @askmydocs/web`: web app on `:3000`.
-- `npm run worker -w @askmydocs/api`: processing worker entry point (no job handlers yet).
+- `npm run worker -w @askmydocs/api`: Processing worker; takes uploaded Versions off the pg-boss queue. The first run downloads the embedding model (about 34 MB).
 - `npm run typecheck`, `npm run lint`, `npm test`: all workspaces. Tests need the database up.
 - `npm run format` / `npm run format:check`: Prettier (code and config; Markdown is skipped).
 - `npm run secretlint`: secret scan of the whole repo.
 - `npm run db:generate -w @askmydocs/api`: new migration from `apps/api/src/db/schema.ts`.
+- `npm run db:studio -w @askmydocs/api`: browse the tables at `https://local.drizzle.studio` (needs the database up and `DATABASE_URL` in `.env`).
 - `npm run build -w @askmydocs/web`, then `npm start -w @askmydocs/web`: production build and server.
 - `npm start -w @askmydocs/api`: API without watch mode.
 

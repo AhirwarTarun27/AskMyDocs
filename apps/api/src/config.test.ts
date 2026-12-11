@@ -19,6 +19,9 @@ describe('loadConfig', () => {
       API_PORT: 4000,
       WEB_ORIGIN: 'http://localhost:3000',
       BETTER_AUTH_URL: 'http://localhost:4000',
+      MAX_FILE_MB: 10,
+      MAX_PAGES: 100,
+      MAX_DOCUMENTS_PER_USER: 10,
     });
   });
 
