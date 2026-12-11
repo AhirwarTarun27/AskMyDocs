@@ -19,7 +19,7 @@ Use only these tokens (`bg-page`, `text-ink`, `border-rule`...). Tailwind's defa
 |---|---|---|---|
 | `page` | `#F5F7F8` | `#131A21` | Background |
 | `surface` | `#FFFFFF` | `#1B232C` | Inputs, hover fill, the question box |
-| `rule` | `#C9D0D6` | `#3A4652` | Dividers only (1.5:1, decorative) |
+| `rule` | `#C9D0D6` | `#3A4652` | Dividers only (decorative: 1.5:1 day, 1.8:1 night) |
 | `ink` | `#17212B` | `#E4E8EC` | Text, primary buttons (`bg-ink text-page`), focus ring |
 | `graphite` | `#5B6470` | `#9AA5B1` | Secondary text, Queued and Processing, input borders |
 | `marker` | `#F2E35C` | `#5E5620` | Behind quoted Document text, nothing else |
@@ -93,4 +93,20 @@ Use `GLOSSARY.md` terms in UI text (Document, Question, Answer). Buttons say wha
 
 ## Components
 
-shadcn/ui only for menus, dialogs and toasts, added in the first ticket that needs one. When added: map its colors onto the tokens above (no new colors), `rounded` corners, no shadows (a `rule` border instead), and check both modes.
+shadcn/ui only for menus, dialogs and toasts, added in the first ticket that needs one. When added: `rounded` corners, no shadows (a `rule` border instead), and check both modes.
+
+shadcn components use their own color names (`bg-popover`, `border-input`, `ring-ring`...). With Tailwind's default palette switched off, each one must exist in `@theme inline` or it silently renders without color. Map them onto the tokens, adding no new colors:
+
+| shadcn name | Token |
+|---|---|
+| `background`, `foreground` | `page`, `ink` |
+| `popover`, `card` (and their `-foreground`) | `surface`, `ink` |
+| `primary`, `primary-foreground` | `ink`, `page` |
+| `muted-foreground` | `graphite` |
+| `accent` (hover rows) | `page` on a `surface` menu |
+| `border` | `rule` |
+| `input` | `graphite` |
+| `ring` | `ink` |
+| `destructive` | `redline` |
+
+`shadcn init` may rewrite `globals.css` and add its own class-based `dark` variant: review its diff and keep the `data-theme` variant and the tokens above.
