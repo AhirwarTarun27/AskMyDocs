@@ -18,7 +18,7 @@ const envSchema = z.object({
   GROQ_MODEL: z.string().default('openai/gpt-oss-120b'),
   GROQ_BACKUP_MODEL: z.string().default('openai/gpt-oss-20b'),
   /** Cosine similarity below which a Chunk is not relevant enough to answer from (measured, research note). */
-  RELEVANCE_THRESHOLD: z.coerce.number().min(-1).max(1).default(0.6),
+  RELEVANCE_THRESHOLD: z.coerce.number().min(-1).max(1).default(0.5),
 });
 
 export type Config = z.infer<typeof envSchema>;

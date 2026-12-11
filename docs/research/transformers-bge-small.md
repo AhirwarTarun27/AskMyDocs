@@ -34,4 +34,6 @@ Cosine similarity of a Question to its best passage, q8 model with CLS pooling, 
 | Off-topic (4) | 0.381 to 0.471 | 0.371 to 0.462 |
 | On-topic, not answered ("Can my landlord keep a pet?") | 0.636 | 0.613 |
 
-Default threshold 0.6 (`RELEVANCE_THRESHOLD`): off-topic Questions never reach Groq. On-topic but unanswered ones do, and end as the Not-Found Answer when no quote verifies. Retune with the Evaluation Set (phase 2).
+Live check, same day: a terse Question with one rare keyword ("Is limescale covered?") scored 0.535 against the page that answers it ("Does the warranty cover limescale?": 0.703), so 0.6 refused an answerable Question.
+
+Default threshold 0.5 (`RELEVANCE_THRESHOLD`). The threshold only decides whether Groq is called; the citation check decides what is shown. A Question that passes the threshold but has no answer still ends as the Not-Found Answer, so err low: a missed answer is worse than a wasted call. Clearly off-topic Questions (0.37 to 0.47) still never reach Groq. Retune with the Evaluation Set (phase 2).
