@@ -1,9 +1,9 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { inProgressStatuses, type WorkspaceResponse } from '@askmydocs/shared';
 import { apiUnreachable, getWorkspace, type ApiResult } from '@/lib/api';
+import { goToLogIn } from '@/lib/auth-client';
 import { DocumentList } from './document-list';
 import { UploadButton } from './upload-button';
 
@@ -15,17 +15,16 @@ const pollMs = 2000;
 
 /** The signed-in User's workspace. Without a session the API answers 401, and we go to log in. */
 export default function WorkspacePage() {
-  const router = useRouter();
   const [state, setState] = useState<State>({ kind: 'loading' });
 
   // setState runs in the fetch's callback, never synchronously in an effect.
   const load = useCallback(
     () =>
       getWorkspace().then(
-        (result) => (result.kind === 'logged-out' ? router.replace('/login') : setState(result)),
+        (result) => (result.kind === 'logged-out' ? goToLogIn() : setState(result)),
         (error: unknown) => setState({ kind: 'failed', error }),
       ),
-    [router],
+    [],
   );
 
   useEffect(() => {

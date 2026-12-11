@@ -1,12 +1,11 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState, type ChangeEvent } from 'react';
 import { apiUnreachable, uploadDocument } from '@/lib/api';
+import { goToLogIn } from '@/lib/auth-client';
 
 /** Picks a PDF and uploads it at once; the API's refusal, if any, shows below the button. */
 export function UploadButton({ onUploaded }: { onUploaded: () => void }) {
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   // A response that breaks the shared contract, rethrown during render for the error page.
@@ -25,7 +24,7 @@ export function UploadButton({ onUploaded }: { onUploaded: () => void }) {
     setPending(false);
     if (!result) return;
     if (result.kind === 'ok') onUploaded();
-    else if (result.kind === 'logged-out') router.replace('/login');
+    else if (result.kind === 'logged-out') goToLogIn();
     else setError(result.kind === 'error' ? result.message : apiUnreachable);
   }
 
