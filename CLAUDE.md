@@ -73,13 +73,13 @@ A new session knows only what is written down.
 - `GLOSSARY.md`: the project's words.
 - `docs/research/`: verified library and service facts, each with the version it was checked against.
 - `docs/ai-log.md`: AI mistakes caught, for the submission.
-- `docs/design.md` (created in setup step 6): the visual design. Read before UI work.
+- `docs/design.md`: the visual design (two voices, color tokens, day and night, states). Read before any UI work.
 
 ## Agent skills
 
 ### Issue tracker
 
-GitHub Issues on this repo, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+GitHub Issues on this repo, via the `gh` CLI. See `docs/agents/issue-tracker.md`. If the shell can't find `gh`, it is installed but not on that session's PATH: call `"C:\Program Files\GitHub CLI\gh.exe"`.
 
 ### Triage labels
 

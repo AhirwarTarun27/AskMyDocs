@@ -1,15 +1,20 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Public_Sans, Source_Serif_4 } from 'next/font/google';
+import { themeScript } from '@/lib/theme';
+import { ThemeToggle } from './theme-toggle';
 import './globals.css';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
+// The app's voice (UI and Answers) is Public Sans; text quoted from a Document is Source Serif 4.
+const publicSans = Public_Sans({
+  variable: '--font-public-sans',
   subsets: ['latin'],
 });
 
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
+// Not preloaded: quotes appear only after an Answer, so the font loads when first used.
+const sourceSerif = Source_Serif_4({
+  variable: '--font-source-serif',
   subsets: ['latin'],
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -19,8 +24,22 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+    // The <head> script sets data-theme before first paint; React must accept that attribute.
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${publicSans.variable} ${sourceSerif.variable} h-full antialiased`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body className="flex min-h-full flex-col bg-page font-sans text-ink">
+        <header className="flex items-center justify-between border-b border-rule px-6 py-4">
+          <span className="text-lg font-semibold tracking-tight">AskMyDocs</span>
+          <ThemeToggle />
+        </header>
+        {children}
+      </body>
     </html>
   );
 }

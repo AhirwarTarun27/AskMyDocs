@@ -1,26 +1,51 @@
 @import 'tailwindcss';
 
+/* `dark:` follows the data-theme attribute that src/lib/theme.ts sets, not the media query. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* Day is the default, and what a browser without JavaScript gets. Colors and contrast: docs/design.md. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --page: #f5f7f8;
+  --surface: #ffffff;
+  --rule: #c9d0d6;
+  --ink: #17212b;
+  --graphite: #5b6470;
+  --marker: #f2e35c;
+  --marker-ink: #17212b;
+  --redline: #b3261e;
 }
 
+[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #131a21;
+  --surface: #1b232c;
+  --rule: #3a4652;
+  --ink: #e4e8ec;
+  --graphite: #9aa5b1;
+  --marker: #5e5620;
+  --marker-ink: #f7f1c6;
+  --redline: #f28b82;
+}
+
+/* Only the design's colors exist as utilities, so every screen works in day and night. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-*: initial;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-rule: var(--rule);
+  --color-ink: var(--ink);
+  --color-graphite: var(--graphite);
+  --color-marker: var(--marker);
+  --color-marker-ink: var(--marker-ink);
+  --color-redline: var(--redline);
+  --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-source-serif), ui-serif, Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }
