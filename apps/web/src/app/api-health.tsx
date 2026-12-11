@@ -30,10 +30,10 @@ export function ApiHealth() {
   }, []);
 
   if (state.kind === 'failed') throw state.error;
-  if (state.kind === 'loading') return <p>Checking the API...</p>;
-  if (state.kind === 'offline') return <p>API: unreachable</p>;
+  if (state.kind === 'loading') return <p className="text-graphite">Checking the API...</p>;
+  if (state.kind === 'offline') return <p className="text-redline">API: unreachable</p>;
   return (
-    <p>
+    <p className={state.health.status === 'ok' ? 'text-graphite' : 'text-redline'}>
       API: {state.health.status}, database: {state.health.database}
     </p>
   );
