@@ -1,5 +1,3 @@
-export type Theme = 'light' | 'dark';
-
 /**
  * Sets data-theme on <html>: the User's saved choice, else the system setting.
  * Its source also runs as an inline <head> script before first paint, so it must not
@@ -21,7 +19,11 @@ export const themeScript = `(${applyTheme.toString()})()`;
 
 /** Switches between day and night and remembers the choice. */
 export function toggleTheme() {
-  const next: Theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = next;
-  localStorage.setItem('theme', next);
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try {
+    localStorage.setItem('theme', next);
+  } catch {
+    // Storage blocked: the switch still applies until the page reloads.
+  }
 }
