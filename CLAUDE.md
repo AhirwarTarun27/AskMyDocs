@@ -19,6 +19,7 @@ Run from the repo root. Copy `.env.example` to `.env` first.
 - `docker compose up -d`: Postgres with pgvector on `localhost:5433`.
 - `npm run dev -w @askmydocs/api`: API on `:4000`; applies pending migrations on start.
 - `npm run dev -w @askmydocs/web`: web app on `:3000`.
+- `npm run worker -w @askmydocs/api`: processing worker entry point (no job handlers yet).
 - `npm run typecheck`, `npm run lint`, `npm test`: all workspaces. Tests need the database up.
 - `npm run format` / `npm run format:check`: Prettier (code and config; Markdown is skipped).
 - `npm run secretlint`: secret scan of the whole repo.
