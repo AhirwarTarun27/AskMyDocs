@@ -2,17 +2,12 @@ import type { Config } from '../../platform/config';
 import type { Db } from '../../platform/db/client';
 import { countPages } from '../../platform/pdf';
 import type { JobQueue } from '../../platform/queue';
-import { createDocument, deleteDocument, getDocument } from './data';
+import { createDocument, deleteDocument, getDocument, type Pdf } from './data';
 
 export interface UploadDeps {
   db: Db;
+  config: Config;
   queue: JobQueue;
-  config: Pick<Config, 'MAX_PAGES' | 'MAX_DOCUMENTS_PER_USER'>;
-}
-
-export interface UploadedFile {
-  name: string;
-  bytes: Buffer;
 }
 
 type StoredDocument = NonNullable<Awaited<ReturnType<typeof getDocument>>>;
@@ -20,8 +15,8 @@ type StoredDocument = NonNullable<Awaited<ReturnType<typeof getDocument>>>;
 export type UploadResult =
   | { kind: 'no-file' }
   | { kind: 'not-a-pdf' }
-  | { kind: 'too-many-pages'; pages: number; maxPages: number }
-  | { kind: 'document-limit'; maxDocuments: number }
+  | { kind: 'too-many-pages'; pages: number }
+  | { kind: 'document-limit' }
   | { kind: 'created'; document: StoredDocument };
 
 /**
@@ -29,23 +24,21 @@ export type UploadResult =
  * Version, and queues that Version for Processing.
  */
 export async function uploadDocument(
-  { db, queue, config }: UploadDeps,
+  { db, config, queue }: UploadDeps,
   userId: string,
-  file: UploadedFile | undefined,
+  file: Omit<Pdf, 'pageCount'> | undefined,
 ): Promise<UploadResult> {
   if (!file) return { kind: 'no-file' };
   const pages = await countPages(file.bytes);
   if (pages === null) return { kind: 'not-a-pdf' };
-  if (pages > config.MAX_PAGES) {
-    return { kind: 'too-many-pages', pages, maxPages: config.MAX_PAGES };
-  }
+  if (pages > config.MAX_PAGES) return { kind: 'too-many-pages', pages };
   const created = await createDocument(
     db,
     userId,
-    { name: file.name, bytes: file.bytes, pageCount: pages },
+    { ...file, pageCount: pages },
     config.MAX_DOCUMENTS_PER_USER,
   );
-  if (!created) return { kind: 'document-limit', maxDocuments: config.MAX_DOCUMENTS_PER_USER };
+  if (!created) return { kind: 'document-limit' };
   const { documentId, versionId } = created;
   try {
     await queue.sendProcessing({ userId, versionId });
