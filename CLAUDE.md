@@ -1,6 +1,6 @@
 # AskMyDocs
 
-Anyone signs up, uploads their own PDFs, and asks questions answered only from those documents, each claim backed by a checked citation. A ViralLens take-home: `docs/brief.md` holds what the reviewers asked for and will test.
+Anyone signs up, uploads their own PDFs, and asks questions answered only from those documents, each claim backed by a checked citation. A take-home project: `docs/brief.md` holds what the reviewers asked for and will test.
 
 ## Layout
 
@@ -14,7 +14,7 @@ Stack: Postgres + pgvector via Drizzle, Better Auth (database sessions), pg-boss
 
 ## Commands
 
-Run from the repo root. Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD` first: every `docker compose` command needs it.
+Run from the repo root. Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD` and `BETTER_AUTH_SECRET` first: `docker compose`, the API and the tests all need them.
 
 - `docker compose up --build`: everything in Docker: Postgres (`localhost:5433`), API (`:4000`), web app (`:3000`).
 - `docker compose up -d db`: only Postgres, for working with the dev servers below (they use the same ports as the API and web containers).
@@ -79,7 +79,7 @@ A new session knows only what is written down.
 
 ### Issue tracker
 
-GitHub Issues on this repo, via the `gh` CLI. See `docs/agents/issue-tracker.md`. If the shell can't find `gh`, it is installed but not on that session's PATH: call `"C:\Program Files\GitHub CLI\gh.exe"`.
+GitHub Issues on this repo, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

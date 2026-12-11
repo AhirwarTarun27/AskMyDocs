@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Public_Sans, Source_Serif_4 } from 'next/font/google';
+import Link from 'next/link';
 import { themeScript } from '@/lib/theme';
+import { LogOutButton } from './log-out-button';
 import { ThemeToggle } from './theme-toggle';
 import './globals.css';
 
@@ -35,8 +37,13 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       </head>
       <body className="flex min-h-full flex-col bg-page font-sans text-ink">
         <header className="flex items-center justify-between border-b border-rule px-6 py-4">
-          <span className="text-lg font-semibold tracking-tight">AskMyDocs</span>
-          <ThemeToggle />
+          <Link href="/" className="text-lg font-semibold tracking-tight">
+            AskMyDocs
+          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <LogOutButton />
+          </div>
         </header>
         {children}
       </body>

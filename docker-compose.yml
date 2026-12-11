@@ -25,6 +25,7 @@ services:
     environment:
       # Inside Docker the database is the db service, not localhost:5433.
       DATABASE_URL: postgres://askmydocs:${POSTGRES_PASSWORD}@db:5432/askmydocs
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}
     ports:
       - '127.0.0.1:4000:4000'
     depends_on:
