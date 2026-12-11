@@ -5,10 +5,10 @@ import { defineConfig } from 'drizzle-kit';
 const envFile = '../../.env';
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
-// Generates migration files and runs Studio; migrations are applied by src/db/migrate.ts.
+// Generates migration files and runs Studio; migrations are applied by src/platform/db/migrate.ts.
 export default defineConfig({
   dialect: 'postgresql',
-  schema: './src/db/schema.ts',
+  schema: './src/platform/db/schema.ts',
   out: './drizzle',
   dbCredentials: { url: process.env.DATABASE_URL ?? '' },
 });

@@ -24,7 +24,7 @@ Run from the repo root. Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD
 - `npm run typecheck`, `npm run lint`, `npm test`: all workspaces. Tests need the database up.
 - `npm run format` / `npm run format:check`: Prettier (code and config; Markdown is skipped).
 - `npm run secretlint`: secret scan of the whole repo.
-- `npm run db:generate -w @askmydocs/api`: new migration from `apps/api/src/db/schema.ts`.
+- `npm run db:generate -w @askmydocs/api`: new migration from `apps/api/src/platform/db/schema.ts`.
 - `npm run db:studio -w @askmydocs/api`: browse the tables at `https://local.drizzle.studio` (needs the database up and `DATABASE_URL` in `.env`).
 - `npm run build -w @askmydocs/web`, then `npm start -w @askmydocs/web`: production build and server.
 - `npm start -w @askmydocs/api`: API without watch mode.

@@ -1,11 +1,11 @@
 import { Pool } from 'pg';
 import type { JobWithMetadata } from 'pg-boss';
-import { loadConfig } from './config';
-import { createDb } from './db/client';
-import { runMigrations } from './db/migrate';
+import { loadConfig } from './platform/config';
+import { createDb } from './platform/db/client';
+import { runMigrations } from './platform/db/migrate';
 import { loadEmbedder } from './processing/embedder';
 import { runProcessingJob } from './processing/process-version';
-import { type ProcessingJob, processingQueue, startBoss } from './queue';
+import { type ProcessingJob, processingQueue, startBoss } from './platform/queue';
 
 // Processing worker entry point (ADR 0008): takes one Version at a time off the queue.
 const config = loadConfig();

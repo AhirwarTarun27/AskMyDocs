@@ -9,14 +9,14 @@ import type {
   HealthResponse,
   WorkspaceResponse,
 } from '@askmydocs/shared';
-import { createAuth } from './auth';
-import type { Config } from './config';
+import { createAuth } from './platform/auth';
+import type { Config } from './platform/config';
 import { createDocument, deleteDocument, getDocument, listDocuments } from './data/documents';
-import { createDb } from './db/client';
-import { errorName } from './log';
-import { countPages } from './pdf';
-import type { JobQueue } from './queue';
-import { requireSession } from './session';
+import { createDb } from './platform/db/client';
+import { errorName } from './platform/log';
+import { countPages } from './platform/pdf';
+import type { JobQueue } from './platform/queue';
+import { requireSession } from './platform/session';
 import { receiveFile } from './upload';
 
 // zod 4's int() also refuses numbers beyond Number.MAX_SAFE_INTEGER.

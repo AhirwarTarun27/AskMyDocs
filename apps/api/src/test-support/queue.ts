@@ -1,4 +1,4 @@
-import type { JobQueue, ProcessingJob } from '../queue';
+import type { JobQueue, ProcessingJob } from '../platform/queue';
 
 /** A JobQueue that keeps the jobs the API sends, so a test can run them by hand. */
 export function recordingQueue() {

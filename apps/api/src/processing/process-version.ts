@@ -1,8 +1,8 @@
 import { completeVersion, failVersion, startProcessing } from '../data/processing';
-import type { Db } from '../db/client';
-import { errorName } from '../log';
-import { extractPages } from '../pdf';
-import type { ProcessingJob } from '../queue';
+import type { Db } from '../platform/db/client';
+import { errorName } from '../platform/log';
+import { extractPages } from '../platform/pdf';
+import type { ProcessingJob } from '../platform/queue';
 import { chunkPages } from './chunk';
 import { type Embedder, embeddingModel } from './embedder';
 

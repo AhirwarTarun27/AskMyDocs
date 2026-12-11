@@ -3,11 +3,11 @@ import { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from './app';
-import { loadConfig } from './config';
+import { loadConfig } from './platform/config';
 import { recordingQueue } from './test-support/queue';
-import { createDb } from './db/client';
-import { runMigrations } from './db/migrate';
-import { session } from './db/schema';
+import { createDb } from './platform/db/client';
+import { runMigrations } from './platform/db/migrate';
+import { session } from './platform/db/schema';
 import { makePdf } from './test-support/pdf';
 import { testUsers } from './test-support/users';
 

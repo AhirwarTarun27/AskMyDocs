@@ -1,8 +1,8 @@
 import { Pool } from 'pg';
 import { createApp } from './app';
-import { loadConfig } from './config';
-import { runMigrations } from './db/migrate';
-import { pgBossQueue, startBoss } from './queue';
+import { loadConfig } from './platform/config';
+import { runMigrations } from './platform/db/migrate';
+import { pgBossQueue, startBoss } from './platform/queue';
 
 const config = loadConfig();
 const pool = new Pool({ connectionString: config.DATABASE_URL });

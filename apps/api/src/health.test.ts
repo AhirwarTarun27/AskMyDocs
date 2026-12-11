@@ -3,7 +3,7 @@ import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
 import { healthResponseSchema } from '@askmydocs/shared';
 import { createApp } from './app';
-import { loadConfig } from './config';
+import { loadConfig } from './platform/config';
 import { recordingQueue } from './test-support/queue';
 
 const config = loadConfig();

@@ -2,12 +2,12 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { apiErrorSchema, documentResponseSchema } from '@askmydocs/shared';
 import { createApp } from './app';
-import { loadConfig } from './config';
-import type { JobQueue } from './queue';
+import { loadConfig } from './platform/config';
+import type { JobQueue } from './platform/queue';
 import { recordingQueue } from './test-support/queue';
 import { deleteDocument } from './data/documents';
-import { createDb } from './db/client';
-import { runMigrations } from './db/migrate';
+import { createDb } from './platform/db/client';
+import { runMigrations } from './platform/db/migrate';
 import { makePdf } from './test-support/pdf';
 import { type TestUser, testUsers } from './test-support/users';
 
