@@ -1,11 +1,12 @@
 import { toNodeHandler } from 'better-auth/node';
 import cors from 'cors';
 import express from 'express';
+import multer from 'multer';
 import type { Pool } from 'pg';
-import type { HealthResponse, WorkspaceResponse } from '@askmydocs/shared';
+import type { HealthResponse, UploadResponse, WorkspaceResponse } from '@askmydocs/shared';
 import { createAuth } from './auth';
 import type { Config } from './config';
-import { listDocuments } from './data/documents';
+import { createUpload, listDocuments } from './data/documents';
 import { createDb } from './db/client';
 import { requireSession } from './session';
 
@@ -53,10 +54,28 @@ export function createApp({ pool, config }: AppDeps) {
     const documents = await listDocuments(db, id);
     res.json({
       user: { name, email },
-      documents: documents.map((d) => ({ ...d, createdAt: d.createdAt.toISOString() })),
+      documents: documents.map(toSummary),
     } satisfies WorkspaceResponse);
+  });
+
+  const uploadFile = multer({ storage: multer.memoryStorage() }).single('file');
+
+  userRoutes.post('/documents', uploadFile, async (req, res) => {
+    if (!req.file) {
+      res.status(400).json({ error: 'Choose a PDF to upload.' });
+      return;
+    }
+    const { document } = await createUpload(db, res.locals.user.id, {
+      name: req.file.originalname,
+      bytes: req.file.buffer,
+    });
+    res.status(201).json({ document: toSummary(document) } satisfies UploadResponse);
   });
 
   app.use(userRoutes);
   return app;
+}
+
+function toSummary<T extends { createdAt: Date }>(row: T) {
+  return { ...row, createdAt: row.createdAt.toISOString() };
 }

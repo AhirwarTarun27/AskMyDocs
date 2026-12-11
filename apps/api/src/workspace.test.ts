@@ -1,42 +1,28 @@
-import { randomUUID } from 'node:crypto';
-import { eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { workspaceResponseSchema } from '@askmydocs/shared';
 import { createApp } from './app';
 import { loadConfig } from './config';
-import { createDocument } from './data/documents';
 import { createDb } from './db/client';
 import { runMigrations } from './db/migrate';
-import { session, user } from './db/schema';
+import { session } from './db/schema';
+import { makePdf } from './test-support/pdf';
+import { testUsers } from './test-support/users';
 
 const config = loadConfig();
 const webOrigin = config.WEB_ORIGIN;
 const pool = new Pool({ connectionString: config.DATABASE_URL });
 const db = createDb(pool);
 const app = createApp({ pool, config });
-const emails: string[] = [];
+const { signUp, deleteAll } = testUsers(app, webOrigin);
 
 beforeAll(() => runMigrations(pool));
 afterAll(async () => {
-  await db.delete(user).where(inArray(user.email, emails));
+  await deleteAll(db);
   await pool.end();
 });
-
-/** Signs up a new User in a cookie-keeping agent, the way the web app does. */
-async function signUp() {
-  const email = `${randomUUID()}@test.example`;
-  emails.push(email);
-  const agent = request.agent(app);
-  const res = await agent
-    .post('/api/auth/sign-up/email')
-    .set('Origin', webOrigin)
-    .send({ name: 'Test User', email, password: 'correct horse battery' });
-  expect(res.status).toBe(200);
-  const cookie = res.headers['set-cookie'] as unknown as string[];
-  return { agent, email, cookie, userId: res.body.user.id as string };
-}
 
 function getWorkspace(agent: ReturnType<typeof request.agent>) {
   return agent.get('/workspace').set('Origin', webOrigin);
@@ -58,7 +44,10 @@ describe('GET /workspace', () => {
     expect(aliceEmpty).toEqual({ user: { name: 'Test User', email: alice.email }, documents: [] });
     expect(bobEmpty).toEqual({ user: { name: 'Test User', email: bob.email }, documents: [] });
 
-    await createDocument(db, alice.userId, 'lease.pdf');
+    await alice.agent
+      .post('/documents')
+      .set('Origin', webOrigin)
+      .attach('file', makePdf([['Hello.']]), 'lease.pdf');
 
     const aliceAfter = workspaceResponseSchema.parse((await getWorkspace(alice.agent)).body);
     const bobAfter = workspaceResponseSchema.parse((await getWorkspace(bob.agent)).body);
