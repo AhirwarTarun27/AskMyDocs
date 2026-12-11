@@ -1,7 +1,11 @@
 import { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { uploadResponseSchema, workspaceResponseSchema } from '@askmydocs/shared';
+import {
+  documentResponseSchema,
+  uploadResponseSchema,
+  workspaceResponseSchema,
+} from '@askmydocs/shared';
 import { createApp } from './app';
 import { loadConfig } from './config';
 import { recordingQueue } from './test-support/queue';
@@ -127,5 +131,28 @@ describe('POST /documents', () => {
     const res = await upload(grace, twoPagePdf, 'résumé 履歴書.pdf');
 
     expect(uploadResponseSchema.parse(res.body).document.name).toBe('résumé 履歴書.pdf');
+  });
+});
+
+describe('GET /documents/:id', () => {
+  it('shows a Document and its Version Status to its owner only', async () => {
+    const owner = await signUp();
+    const other = await signUp();
+    const uploaded = uploadResponseSchema.parse(
+      (await upload(owner, twoPagePdf, 'contract.pdf')).body,
+    ).document;
+    const read = (user: TestUser, id: string | number) =>
+      user.agent.get(`/documents/${id}`).set('Origin', webOrigin);
+
+    const mine = await read(owner, uploaded.id);
+    expect(mine.status).toBe(200);
+    expect(documentResponseSchema.parse(mine.body).document).toEqual(uploaded);
+
+    // Another User cannot tell it from a Document that does not exist.
+    const theirs = await read(other, uploaded.id);
+    expect(theirs.status).toBe(404);
+    expect(theirs.body).toEqual({ error: 'No such Document.' });
+    expect((await read(owner, 'not-a-number')).status).toBe(404);
+    expect((await read(owner, '99999999999999999999')).status).toBe(404);
   });
 });

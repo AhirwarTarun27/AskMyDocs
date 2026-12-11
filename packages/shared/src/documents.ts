@@ -17,3 +17,7 @@ export type DocumentSummary = z.infer<typeof documentSummarySchema>;
 /** Response of POST /documents. */
 export const uploadResponseSchema = z.object({ document: documentSummarySchema });
 export type UploadResponse = z.infer<typeof uploadResponseSchema>;
+
+/** Response of GET /documents/:id. */
+export const documentResponseSchema = z.object({ document: documentSummarySchema });
+export type DocumentResponse = z.infer<typeof documentResponseSchema>;

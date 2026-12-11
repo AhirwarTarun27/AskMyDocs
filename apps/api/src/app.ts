@@ -2,15 +2,24 @@ import { toNodeHandler } from 'better-auth/node';
 import cors from 'cors';
 import express from 'express';
 import type { Pool } from 'pg';
-import type { HealthResponse, UploadResponse, WorkspaceResponse } from '@askmydocs/shared';
+import { z } from 'zod';
+import type {
+  DocumentResponse,
+  HealthResponse,
+  UploadResponse,
+  WorkspaceResponse,
+} from '@askmydocs/shared';
 import { createAuth } from './auth';
 import type { Config } from './config';
-import { createUpload, listDocuments } from './data/documents';
+import { createUpload, getDocument, listDocuments } from './data/documents';
 import { createDb } from './db/client';
 import { countPages } from './pdf';
 import type { JobQueue } from './queue';
 import { requireSession } from './session';
 import { receiveFile } from './upload';
+
+// zod 4's int() also refuses numbers beyond Number.MAX_SAFE_INTEGER.
+const documentIdSchema = z.coerce.number().int().positive();
 
 export interface AppDeps {
   pool: Pool;
@@ -92,6 +101,16 @@ export function createApp({ pool, config, queue }: AppDeps) {
     const { document, versionId } = created;
     await queue.sendProcessing({ userId: res.locals.user.id, versionId });
     res.status(201).json({ document: toSummary(document) } satisfies UploadResponse);
+  });
+
+  userRoutes.get('/documents/:id', async (req, res) => {
+    const id = documentIdSchema.safeParse(req.params.id);
+    const document = id.success ? await getDocument(db, res.locals.user.id, id.data) : undefined;
+    if (!document) {
+      res.status(404).json({ error: 'No such Document.' });
+      return;
+    }
+    res.json({ document: toSummary(document) } satisfies DocumentResponse);
   });
 
   app.use(userRoutes);

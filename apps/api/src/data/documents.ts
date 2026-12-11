@@ -1,4 +1,4 @@
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { document, user, version, versionFile } from '../db/schema';
 
@@ -7,6 +7,16 @@ import { document, user, version, versionFile } from '../db/schema';
 
 /** The User's Documents, newest first, each with its Latest Version's status. */
 export function listDocuments(db: Db, userId: string) {
+  return documentSummaries(db, userId);
+}
+
+/** One of the User's Documents, or undefined if they have none with this id. */
+export async function getDocument(db: Db, userId: string, documentId: number) {
+  const [found] = await documentSummaries(db, userId, documentId);
+  return found;
+}
+
+function documentSummaries(db: Db, userId: string, documentId?: number) {
   const latest = db
     .select({ status: version.status, failureReason: version.failureReason })
     .from(version)
@@ -25,7 +35,12 @@ export function listDocuments(db: Db, userId: string) {
     })
     .from(document)
     .innerJoinLateral(latest, () => sql`true`)
-    .where(eq(document.userId, userId))
+    .where(
+      and(
+        eq(document.userId, userId),
+        documentId === undefined ? undefined : eq(document.id, documentId),
+      ),
+    )
     .orderBy(desc(document.createdAt), desc(document.id));
 }
 
