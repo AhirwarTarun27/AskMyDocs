@@ -1,3 +1,4 @@
+import type { Citation } from '@askmydocs/shared';
 import type { ClaimedCitation } from './answer-format';
 
 /** Collapses every run of whitespace, line breaks included, to one space, and trims. */
@@ -25,7 +26,7 @@ export function quoteAppearsIn(quote: string, chunkText: string): boolean {
   return false;
 }
 
-/** A retrieved Chunk as the prompt numbers it: RetrievedChunk n is `chunks[n - 1]`. */
+/** A retrieved Chunk as the prompt numbers it: marker Cn is `chunks[n - 1]`. */
 export interface RetrievedChunk {
   documentId: number;
   documentName: string;
@@ -33,24 +34,16 @@ export interface RetrievedChunk {
   text: string;
 }
 
-export interface VerifiedCitation {
-  marker: number;
-  documentId: number;
-  documentName: string;
-  page: number;
-  quote: string;
-}
-
 /**
- * Keeps each claimed Citation whose quote appears word-for-word in its RetrievedChunk, and removes
+ * Keeps each claimed Citation whose quote appears word-for-word in its Chunk, and removes
  * the markers of the rest from the Answer. No Citation left means the Not-Found Answer.
  */
 export function verifyCitations(
   answer: string,
   claimed: ClaimedCitation[],
   chunks: RetrievedChunk[],
-): { answer: string; citations: VerifiedCitation[] } {
-  const citations: VerifiedCitation[] = [];
+): { answer: string; citations: Citation[] } {
+  const citations: Citation[] = [];
   const seen = new Set<string>();
   for (const { marker, quote } of claimed) {
     const chunk = chunks[marker - 1];
