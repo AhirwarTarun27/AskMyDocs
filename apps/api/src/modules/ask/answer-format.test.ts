@@ -11,22 +11,22 @@ function run(deltas: string[]) {
 
 describe('createAnswerSplitter', () => {
   it('forwards the Answer text and holds back the citations block', () => {
-    const result = run(['Two years [S1].', `\n${citationsHeading}\n`, '[S1] "for two years."']);
-    expect(result.forwarded).toBe('Two years [S1].\n');
-    expect(result.answer).toBe('Two years [S1].');
-    expect(result.citationsBlock).toBe('\n[S1] "for two years."');
+    const result = run(['Two years [C1].', `\n${citationsHeading}\n`, '[C1] "for two years."']);
+    expect(result.forwarded).toBe('Two years [C1].\n');
+    expect(result.answer).toBe('Two years [C1].');
+    expect(result.citationsBlock).toBe('\n[C1] "for two years."');
   });
 
   it('never forwards a heading split across deltas', () => {
     const half = citationsHeading.length / 2;
     const result = run([
-      'Yes [S2].\n',
+      'Yes [C2].\n',
       citationsHeading.slice(0, half),
       citationsHeading.slice(half),
-      '\n[S2] "quote"',
+      '\n[C2] "quote"',
     ]);
-    expect(result.forwarded).toBe('Yes [S2].\n');
-    expect(result.citationsBlock).toBe('\n[S2] "quote"');
+    expect(result.forwarded).toBe('Yes [C2].\n');
+    expect(result.citationsBlock).toBe('\n[C2] "quote"');
   });
 
   it('forwards held-back text once it turns out not to be the heading', () => {
@@ -44,20 +44,20 @@ describe('createAnswerSplitter', () => {
 });
 
 describe('parseCitations', () => {
-  it('reads one source number and quote per line', () => {
-    expect(parseCitations('\n[S1] "for two years."\n[S3]  "It does not cover it."\n')).toEqual([
-      { source: 1, quote: 'for two years.' },
-      { source: 3, quote: 'It does not cover it.' },
+  it('reads one marker number and quote per line', () => {
+    expect(parseCitations('\n[C1] "for two years."\n[C3]  "It does not cover it."\n')).toEqual([
+      { marker: 1, quote: 'for two years.' },
+      { marker: 3, quote: 'It does not cover it.' },
     ]);
   });
 
   it('keeps double quotes inside a quote', () => {
-    expect(parseCitations('[S2] "the so-called "basic" plan"')).toEqual([
-      { source: 2, quote: 'the so-called "basic" plan' },
+    expect(parseCitations('[C2] "the so-called "basic" plan"')).toEqual([
+      { marker: 2, quote: 'the so-called "basic" plan' },
     ]);
   });
 
   it('skips lines that do not follow the format', () => {
-    expect(parseCitations('none\n[S] "x"\nS1 "y"\n[S1] no quotes')).toEqual([]);
+    expect(parseCitations('none\n[C] "x"\nC1 "y"\n[C1] no quotes')).toEqual([]);
   });
 });

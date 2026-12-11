@@ -1,6 +1,6 @@
 /**
  * The model writes its Answer as plain text (Groq cannot stream structured output), then this
- * heading, then one line per Citation: `[S2] "exact quote"`, S2 being the second Source.
+ * heading, then one line per Citation: `[C2] "exact quote"`, C2 being the second RetrievedChunk.
  */
 export const citationsHeading = '===CITATIONS===';
 
@@ -52,17 +52,17 @@ export function createAnswerSplitter() {
 }
 
 export interface ClaimedCitation {
-  /** 1-based number of the Source in the prompt. */
-  source: number;
+  /** 1-based number of the RetrievedChunk in the prompt. */
+  marker: number;
   quote: string;
 }
 
-const citationLine = /^\[S(\d+)\]\s*"(.*)"\s*$/;
+const citationLine = /^\[C(\d+)\]\s*"(.*)"\s*$/;
 
 /** The Citations the model claims, one per well-formed line; other lines are ignored. */
 export function parseCitations(block: string): ClaimedCitation[] {
   return block.split('\n').flatMap((line) => {
     const match = citationLine.exec(line.trim());
-    return match ? [{ source: Number(match[1]), quote: match[2]! }] : [];
+    return match ? [{ marker: Number(match[1]), quote: match[2]! }] : [];
   });
 }

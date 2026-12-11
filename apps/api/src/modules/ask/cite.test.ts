@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quoteAppearsIn, type Source, verifyCitations } from './cite';
+import { quoteAppearsIn, type RetrievedChunk, verifyCitations } from './cite';
 
 const chunk =
   'The warranty covers parts and labour for two years.\nIt does not cover  accidental damage.';
@@ -42,54 +42,54 @@ describe('quoteAppearsIn', () => {
 });
 
 describe('verifyCitations', () => {
-  const sources: Source[] = [
+  const chunks: RetrievedChunk[] = [
     { documentId: 7, documentName: 'warranty.pdf', page: 2, text: chunk },
     { documentId: 9, documentName: 'faq.pdf', page: 5, text: 'Returns are free within 30 days.' },
   ];
 
-  it('keeps Citations whose quote appears in their Source, with Document and page', () => {
+  it('keeps Citations whose quote appears in their RetrievedChunk, with Document and page', () => {
     const result = verifyCitations(
-      'Two years [S1]; free returns [S2].',
+      'Two years [C1]; free returns [C2].',
       [
-        { source: 1, quote: 'for two years.' },
-        { source: 2, quote: 'Returns are free within 30 days.' },
+        { marker: 1, quote: 'for two years.' },
+        { marker: 2, quote: 'Returns are free within 30 days.' },
       ],
-      sources,
+      chunks,
     );
     expect(result.citations).toEqual([
-      { source: 1, documentId: 7, documentName: 'warranty.pdf', page: 2, quote: 'for two years.' },
+      { marker: 1, documentId: 7, documentName: 'warranty.pdf', page: 2, quote: 'for two years.' },
       {
-        source: 2,
+        marker: 2,
         documentId: 9,
         documentName: 'faq.pdf',
         page: 5,
         quote: 'Returns are free within 30 days.',
       },
     ]);
-    expect(result.answer).toBe('Two years [S1]; free returns [S2].');
+    expect(result.answer).toBe('Two years [C1]; free returns [C2].');
   });
 
-  it('drops a quote that is not in its Source, and removes its marker from the Answer', () => {
+  it('drops a quote that is not in its RetrievedChunk, and removes its marker from the Answer', () => {
     const result = verifyCitations(
-      'Two years [S1]; free returns [S2].',
+      'Two years [C1]; free returns [C2].',
       [
-        { source: 1, quote: 'for two years.' },
-        { source: 2, quote: 'for two years.' },
+        { marker: 1, quote: 'for two years.' },
+        { marker: 2, quote: 'for two years.' },
       ],
-      sources,
+      chunks,
     );
-    expect(result.citations.map((c) => c.source)).toEqual([1]);
-    expect(result.answer).toBe('Two years [S1]; free returns.');
+    expect(result.citations.map((c) => c.marker)).toEqual([1]);
+    expect(result.answer).toBe('Two years [C1]; free returns.');
   });
 
-  it('drops a Citation of a Source that does not exist', () => {
-    const result = verifyCitations('Yes [S3].', [{ source: 3, quote: 'for two years.' }], sources);
+  it('drops a Citation of a RetrievedChunk that does not exist', () => {
+    const result = verifyCitations('Yes [C3].', [{ marker: 3, quote: 'for two years.' }], chunks);
     expect(result.citations).toEqual([]);
     expect(result.answer).toBe('Yes.');
   });
 
   it('keeps one Citation when the model repeats it', () => {
-    const claim = { source: 1, quote: 'for two years.' };
-    expect(verifyCitations('Yes [S1].', [claim, claim], sources).citations).toHaveLength(1);
+    const claim = { marker: 1, quote: 'for two years.' };
+    expect(verifyCitations('Yes [C1].', [claim, claim], chunks).citations).toHaveLength(1);
   });
 });

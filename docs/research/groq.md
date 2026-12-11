@@ -17,7 +17,7 @@
 ## How we use it
 
 - Primary model `openai/gpt-oss-120b`, backup `openai/gpt-oss-20b` (ADR 0004), both env-configurable. The SDK's own retries are off (`maxRetries: 0`) for the primary, so a 429 falls through to the backup at once instead of waiting.
-- Streaming rules out structured outputs, so the model writes plain text in a fixed format: the Answer text with markers, then a citations block of `[n] chunk id + exact quote`. The API streams the Answer text, holds back the citations block, verifies every quote (ADR 0004), then sends the Verified Citations, or the Not-Found Answer when none verify.
+- Streaming rules out structured outputs, so the model writes plain text in a fixed format: the Answer text with markers, then a citations block of `[Cn] "exact quote"`, where Cn numbers the retrieved Chunk in the prompt. The API streams the Answer text, holds back the citations block, verifies every quote (ADR 0004), then sends the Verified Citations, or the Not-Found Answer when none verify.
 - `include_reasoning: false`: reasoning is never shown and must not leak into the stream.
 
 ## Gotchas

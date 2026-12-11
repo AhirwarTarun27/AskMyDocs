@@ -25,8 +25,8 @@ export function quoteAppearsIn(quote: string, chunkText: string): boolean {
   return false;
 }
 
-/** A retrieved Chunk as the prompt numbers it: Source n is `sources[n - 1]`. */
-export interface Source {
+/** A retrieved Chunk as the prompt numbers it: RetrievedChunk n is `chunks[n - 1]`. */
+export interface RetrievedChunk {
   documentId: number;
   documentName: string;
   page: number;
@@ -34,7 +34,7 @@ export interface Source {
 }
 
 export interface VerifiedCitation {
-  source: number;
+  marker: number;
   documentId: number;
   documentName: string;
   page: number;
@@ -42,28 +42,28 @@ export interface VerifiedCitation {
 }
 
 /**
- * Keeps each claimed Citation whose quote appears word-for-word in its Source, and removes
+ * Keeps each claimed Citation whose quote appears word-for-word in its RetrievedChunk, and removes
  * the markers of the rest from the Answer. No Citation left means the Not-Found Answer.
  */
 export function verifyCitations(
   answer: string,
   claimed: ClaimedCitation[],
-  sources: Source[],
+  chunks: RetrievedChunk[],
 ): { answer: string; citations: VerifiedCitation[] } {
   const citations: VerifiedCitation[] = [];
   const seen = new Set<string>();
-  for (const { source, quote } of claimed) {
-    const chunk = sources[source - 1];
+  for (const { marker, quote } of claimed) {
+    const chunk = chunks[marker - 1];
     const text = normalizeWhitespace(quote);
-    const key = `${source}:${text}`;
+    const key = `${marker}:${text}`;
     if (!chunk || seen.has(key) || !quoteAppearsIn(text, chunk.text)) continue;
     seen.add(key);
     const { documentId, documentName, page } = chunk;
-    citations.push({ source, documentId, documentName, page, quote: text });
+    citations.push({ marker, documentId, documentName, page, quote: text });
   }
-  const verified = new Set(citations.map((c) => c.source));
-  const cleaned = answer.replace(/\s*\[S(\d+)\]/g, (marker, n: string) =>
-    verified.has(Number(n)) ? marker : '',
+  const verified = new Set(citations.map((c) => c.marker));
+  const cleaned = answer.replace(/\s*\[C(\d+)\]/g, (found, n: string) =>
+    verified.has(Number(n)) ? found : '',
   );
   return { answer: cleaned, citations };
 }
