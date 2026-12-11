@@ -46,7 +46,7 @@ export const version = pgTable(
     failureReason: text('failure_reason'),
     fileName: text('file_name').notNull(),
     sizeBytes: integer('size_bytes').notNull(),
-    pageCount: integer('page_count'),
+    pageCount: integer('page_count').notNull(),
     embeddingModel: text('embedding_model'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true })

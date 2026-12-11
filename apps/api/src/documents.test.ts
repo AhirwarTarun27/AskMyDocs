@@ -56,7 +56,7 @@ describe('POST /documents', () => {
 
     expect(res.status).toBe(201);
     const { document } = uploadResponseSchema.parse(res.body);
-    expect(document).toMatchObject({ name: 'lease.pdf', status: 'queued' });
+    expect(document).toMatchObject({ name: 'lease.pdf', status: 'queued', pageCount: 2 });
     expect((await workspace(alice)).documents).toEqual([
       expect.objectContaining({ id: document.id, name: 'lease.pdf', status: 'queued' }),
     ]);

@@ -43,6 +43,20 @@
   --font-serif: var(--font-source-serif), ui-serif, Georgia, serif;
 }
 
+/* The Processing bar's slow sweep: the only ambient motion (docs/design.md, States). */
+@theme {
+  --animate-sweep: sweep 1.6s ease-in-out infinite;
+
+  @keyframes sweep {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
+}
+
 @layer base {
   :focus-visible {
     outline: 2px solid var(--ink);

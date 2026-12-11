@@ -18,7 +18,11 @@ export async function getDocument(db: Db, userId: string, documentId: number) {
 
 function documentSummaries(db: Db, userId: string, documentId?: number) {
   const latest = db
-    .select({ status: version.status, failureReason: version.failureReason })
+    .select({
+      status: version.status,
+      failureReason: version.failureReason,
+      pageCount: version.pageCount,
+    })
     .from(version)
     .where(eq(version.documentId, document.id))
     .orderBy(desc(version.id))
@@ -31,6 +35,7 @@ function documentSummaries(db: Db, userId: string, documentId?: number) {
       name: document.name,
       status: latest.status,
       failureReason: latest.failureReason,
+      pageCount: latest.pageCount,
       createdAt: document.createdAt,
     })
     .from(document)
@@ -81,6 +86,7 @@ export function createUpload(db: Db, userId: string, file: UploadedFile, maxDocu
         name: doc.name,
         status: ver.status,
         failureReason: ver.failureReason,
+        pageCount: file.pageCount,
         createdAt: doc.createdAt,
       },
     };

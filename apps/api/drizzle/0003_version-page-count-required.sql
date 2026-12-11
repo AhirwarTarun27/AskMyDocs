@@ -1,0 +1,1 @@
+ALTER TABLE "version" ALTER COLUMN "page_count" SET NOT NULL;

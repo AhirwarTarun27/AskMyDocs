@@ -91,7 +91,7 @@ describe('processVersion', () => {
 
     expect(await onlyDocument(bob)).toMatchObject({
       status: 'failed',
-      failureReason: expect.stringMatching(/scanned/),
+      failureReason: expect.stringMatching(/no text layer/),
     });
     expect(await db.select().from(chunk).where(eq(chunk.versionId, job.versionId))).toEqual([]);
     expect(

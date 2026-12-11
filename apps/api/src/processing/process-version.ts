@@ -5,8 +5,9 @@ import type { ProcessingJob } from '../queue';
 import { chunkPages } from './chunk';
 import { type Embedder, embeddingModel } from './embedder';
 
+// Wording from docs/design.md (Failed state).
 export const scannedReason =
-  "We can't read this PDF yet: it has no text layer, as with scanned pages.";
+  "This PDF has no text layer, so it can't be read yet. Upload a PDF with selectable text.";
 
 // Embedding in small batches keeps memory flat on large Documents.
 const batchSize = 16;

@@ -10,6 +10,8 @@ export const documentSummarySchema = z.object({
   name: z.string(),
   status: versionStatusSchema,
   failureReason: z.string().nullable(),
+  /** Pages in the Latest Version's PDF. */
+  pageCount: z.number().int(),
   createdAt: z.iso.datetime(),
 });
 export type DocumentSummary = z.infer<typeof documentSummarySchema>;
