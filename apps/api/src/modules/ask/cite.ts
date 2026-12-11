@@ -1,3 +1,5 @@
+import type { ClaimedCitation } from './answer-format';
+
 /** Collapses every run of whitespace, line breaks included, to one space, and trims. */
 function normalizeWhitespace(text: string) {
   return text.replace(/\s+/g, ' ').trim();
@@ -21,4 +23,47 @@ export function quoteAppearsIn(quote: string, chunkText: string): boolean {
     if (!startsInsideWord && !endsInsideWord) return true;
   }
   return false;
+}
+
+/** A retrieved Chunk as the prompt numbers it: Source n is `sources[n - 1]`. */
+export interface Source {
+  documentId: number;
+  documentName: string;
+  page: number;
+  text: string;
+}
+
+export interface VerifiedCitation {
+  source: number;
+  documentId: number;
+  documentName: string;
+  page: number;
+  quote: string;
+}
+
+/**
+ * Keeps each claimed Citation whose quote appears word-for-word in its Source, and removes
+ * the markers of the rest from the Answer. No Citation left means the Not-Found Answer.
+ */
+export function verifyCitations(
+  answer: string,
+  claimed: ClaimedCitation[],
+  sources: Source[],
+): { answer: string; citations: VerifiedCitation[] } {
+  const citations: VerifiedCitation[] = [];
+  const seen = new Set<string>();
+  for (const { source, quote } of claimed) {
+    const chunk = sources[source - 1];
+    const text = normalizeWhitespace(quote);
+    const key = `${source}:${text}`;
+    if (!chunk || seen.has(key) || !quoteAppearsIn(text, chunk.text)) continue;
+    seen.add(key);
+    const { documentId, documentName, page } = chunk;
+    citations.push({ source, documentId, documentName, page, quote: text });
+  }
+  const verified = new Set(citations.map((c) => c.source));
+  const cleaned = answer.replace(/\s*\[S(\d+)\]/g, (marker, n: string) =>
+    verified.has(Number(n)) ? marker : '',
+  );
+  return { answer: cleaned, citations };
 }
