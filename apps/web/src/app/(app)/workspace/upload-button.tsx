@@ -3,15 +3,13 @@
 import { useState, type ChangeEvent } from 'react';
 import { apiUnreachable, uploadDocument } from '@/lib/api';
 import { goToLogIn } from '@/lib/auth-client';
+import { useThrowToErrorPage } from '@/lib/use-throw-to-error-page';
 
 /** Picks a PDF and uploads it at once; the API's refusal, if any, shows below the button. */
 export function UploadButton({ onUploaded }: { onUploaded: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  // A response that breaks the shared contract, rethrown during render for the error page.
-  const [failure, setFailure] = useState<{ error: unknown } | null>(null);
-
-  if (failure) throw failure.error;
+  const throwToErrorPage = useThrowToErrorPage();
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -19,10 +17,10 @@ export function UploadButton({ onUploaded }: { onUploaded: () => void }) {
     if (!file) return;
     setPending(true);
     setError(null);
-    const result = await uploadDocument(file).catch((error: unknown) => setFailure({ error }));
+    const result = await uploadDocument(file).catch(throwToErrorPage);
     input.value = ''; // So choosing the same file again uploads it again.
     setPending(false);
-    if (!result) return;
+    if (!result) return; // Rejected: the error page is showing.
     if (result.kind === 'ok') onUploaded();
     else if (result.kind === 'logged-out') goToLogIn();
     else setError(result.kind === 'error' ? result.message : apiUnreachable);

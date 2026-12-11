@@ -21,8 +21,8 @@ const apiFailed = 'The request failed. Try again.';
 /**
  * What every API call resolves to: the parsed data, no session (401), no answer at all,
  * or a failure with the server's ApiError message. A success whose body breaks the shared
- * contract is a bug, not a result: the call rejects, and the component rethrows it during
- * render for error.tsx.
+ * contract is a bug, not a result: the call rejects, and the component passes the rejection
+ * to useThrowToErrorPage (`src/lib/use-throw-to-error-page.ts`) for error.tsx.
  */
 export type ApiResult<T> =
   | { kind: 'ok'; data: T }

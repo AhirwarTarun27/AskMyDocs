@@ -4,7 +4,7 @@ Read `docs/design.md` before any UI work: use only its color tokens, and check e
 
 ## Rules
 
-- Only `src/lib/api.ts` calls the API. Each endpoint gets a function there that parses the response with its `@askmydocs/shared` schema and returns an `ApiResult`: data, logged out, unreachable, or the server's `ApiError` message. Components never call `fetch` or build URLs. (Better Auth calls go through `src/lib/auth-client.ts`.)
+- Only `src/lib/api.ts` calls the API. Each endpoint gets a function there that parses the response with its `@askmydocs/shared` schema and returns an `ApiResult`: data, logged out, unreachable, or the server's `ApiError` message. Components never call `fetch` or build URLs, and pass a rejected call to `useThrowToErrorPage()` so a broken contract shows `error.tsx`. (Better Auth calls go through `src/lib/auth-client.ts`.)
 - Components used by one route sit next to its `page.tsx`; components used by several go in `src/components/`.
 
 ## Traps
