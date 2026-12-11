@@ -6,6 +6,7 @@ import type { Db } from '../../platform/db/client';
 import type { JobQueue } from '../../platform/queue';
 import { getDocument } from './data';
 import { receiveFile } from './receive-file';
+import { toSummary } from './summary';
 import { type UploadResult, uploadDocument } from './upload';
 
 // zod 4's int() also refuses numbers beyond Number.MAX_SAFE_INTEGER.
@@ -63,9 +64,4 @@ function refusal(result: Exclude<UploadResult, { kind: 'created' }>) {
         error: `You have reached the limit of ${result.maxDocuments} Documents. Delete one to upload another.`,
       };
   }
-}
-
-/** A Document row as the API sends it: dates as ISO strings. */
-export function toSummary<T extends { createdAt: Date }>(row: T) {
-  return { ...row, createdAt: row.createdAt.toISOString() };
 }
