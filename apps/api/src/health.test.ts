@@ -19,7 +19,7 @@ describe('GET /health', () => {
   });
 
   it('reports 503 when Postgres is unreachable', async () => {
-    const deadPool = new Pool({ connectionString: 'postgres://nobody:none@127.0.0.1:1/none' });
+    const deadPool = new Pool({ connectionString: 'postgres://127.0.0.1:1/none' });
 
     const res = await request(createApp({ pool: deadPool, webOrigin })).get('/health');
     await deadPool.end();
