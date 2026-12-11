@@ -10,11 +10,11 @@ services:
       POSTGRES_DB: askmydocs
     ports:
       # 5433 on the host, localhost only, so a local Postgres on 5432 does not clash.
-      - "127.0.0.1:5433:5432"
+      - '127.0.0.1:5433:5432'
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U askmydocs -d askmydocs"]
+      test: ['CMD-SHELL', 'pg_isready -U askmydocs -d askmydocs']
       interval: 2s
       timeout: 3s
       retries: 15

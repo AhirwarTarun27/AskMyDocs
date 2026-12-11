@@ -1,4 +1,4 @@
-import { ApiHealth } from "./api-health";
+import { ApiHealth } from './api-health';
 
 export default function Home() {
   return (

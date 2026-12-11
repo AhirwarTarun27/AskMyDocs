@@ -25,7 +25,10 @@ describe('GET /health', () => {
     await deadPool.end();
 
     expect(res.status).toBe(503);
-    expect(healthResponseSchema.parse(res.body)).toEqual({ status: 'error', database: 'unreachable' });
+    expect(healthResponseSchema.parse(res.body)).toEqual({
+      status: 'error',
+      database: 'unreachable',
+    });
   });
 
   it('lets the web app read the response from a browser, and no other origin', async () => {

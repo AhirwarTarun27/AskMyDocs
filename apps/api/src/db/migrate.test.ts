@@ -11,7 +11,9 @@ describe('runMigrations', () => {
     await runMigrations(pool);
     await runMigrations(pool);
 
-    const { rows } = await pool.query("select extversion from pg_extension where extname = 'vector'");
+    const { rows } = await pool.query(
+      "select extversion from pg_extension where extname = 'vector'",
+    );
     expect(rows).toHaveLength(1);
   });
 });
