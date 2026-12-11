@@ -1,12 +1,11 @@
 # The brief
 
-ViralLens take-home, "Chat With Your Documents". A summary for anyone working in this repo; the reviewers hold the original.
+Take-home project, "Chat With Your Documents". A summary for anyone working in this repo; the reviewers hold the original.
 
 ## The ask
 
 Build, from scratch, an app where anyone can sign up, upload their own documents and chat with them, using retrieval-augmented generation (RAG).
 
-- Deadline: 48 hours from receiving the brief.
 - Stack: TypeScript throughout. Next.js and Tailwind CSS frontend, Express backend. Everything else is our choice.
 - AI tools are expected. The product itself is ours: no ready-made "chat with your docs" product or template.
 - Keep secrets out of the repo.
