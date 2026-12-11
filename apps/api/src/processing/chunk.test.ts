@@ -41,6 +41,19 @@ describe('chunkPages', () => {
     expect(chunks.filter((c) => c.page === 1).length).toBeGreaterThan(2);
   });
 
+  it('cuts text without spaces, such as Japanese, into Chunks within the model input', () => {
+    // The tokenizer reads each CJK character as a token, so this one "word" is over 512.
+    const japanese = '契約書の内容を確認してください。'.repeat(60);
+
+    const chunks = chunkPages([japanese], embedder.countTokens);
+
+    expect(chunks.length).toBeGreaterThan(1);
+    for (const chunk of chunks) {
+      expect(embedder.countTokens(chunk.text)).toBeLessThanOrEqual(maxTokens);
+    }
+    expect(chunks.map((c) => c.text).join('')).toContain(japanese.slice(0, 200));
+  });
+
   it('makes no Chunks from pages without words', () => {
     expect(chunkPages(['', '  \n ', ''], embedder.countTokens)).toEqual([]);
   });

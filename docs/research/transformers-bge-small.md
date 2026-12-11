@@ -17,6 +17,7 @@
 
 ## Gotchas
 
+- Text without spaces (Japanese, Chinese, long runs joined by punctuation) can be one "word" over 512 tokens: the tokenizer reads each CJK character as a token. Verified 2026-12-11 with 960 Japanese characters in one Chunk; the chunker now cuts such a word into parts.
 - npm 11 skips `onnxruntime-node`'s postinstall (allowScripts). Harmless on Windows: the CPU runtime ships in the package, and embedding with `q8` + `cls` worked without it (about 180 MB RSS for tokenizer plus model). Also verified in the `node:24-slim` worker image, embedding with networking off (2026-12-11).
 - The first run downloads the model. The worker image downloads it at build time (`Dockerfile`, `worker` target), so a fresh container never fetches from the Hub.
 - `onnxruntime-node` ships native binaries for every platform (about 290 MB in `node_modules`), so every image built from the shared install stage grows by that much. Slim it before hosting (ADR 0010).

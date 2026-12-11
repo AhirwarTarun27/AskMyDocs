@@ -16,7 +16,8 @@
 ## How we use it
 
 - The API only sends; the worker (`npm run worker`) calls `work`. Both call `start()` (idempotent schema setup).
-- Job data holds ids only (`{ versionId }`), never Document text: jobs live in a table we do not purge with the Document.
+- Job data holds ids only (`{ userId, versionId }`), never Document text: jobs live in a table we do not purge with the Document.
+- So do errors: when the handler throws, pg-boss serializes the error (message and stack) into the job's `output` column (`fail()` in `dist/manager.js`). A Drizzle error's message holds query values, so the handler throws a fresh error naming only the original's type.
 - Our own Version Status is the source of truth for the UI, not pg-boss job state. A permanent failure (no text layer, too many pages) sets the Version to Failed and **returns** so the job is not retried. Unexpected errors throw; on the last attempt (`retryCount >= retryLimit`) the handler sets Failed before rethrowing.
 - Tests call our job handler function directly with a version id; they do not need pg-boss running.
 

@@ -7,11 +7,12 @@ import { loadConfig } from '../config';
 import { createDb } from '../db/client';
 import { runMigrations } from '../db/migrate';
 import { chunk, version, versionFile } from '../db/schema';
+import type { ProcessingJob } from '../queue';
 import { type FixturePage, makePdf } from '../test-support/pdf';
 import { recordingQueue } from '../test-support/queue';
 import { type TestUser, testUsers } from '../test-support/users';
 import { type Embedder, embeddingModel, loadEmbedder, maxTokens } from './embedder';
-import { processVersion, runProcessingJob } from './process-version';
+import { runProcessingJob } from './process-version';
 
 const config = loadConfig();
 const webOrigin = config.WEB_ORIGIN;
@@ -43,10 +44,20 @@ async function uploadAndGetJob(user: TestUser, pages: FixturePage[]) {
   return job!;
 }
 
+/** Runs a job as the worker does: on its first attempt unless told otherwise, of three. */
+function runJob(data: ProcessingJob, { retryCount = 0, use = embedder } = {}) {
+  return runProcessingJob({ db, embedder: use }, { data, retryCount, retryLimit: 2 });
+}
+
 async function onlyDocument(user: TestUser) {
   const res = await user.agent.get('/workspace').set('Origin', webOrigin);
   const [document] = workspaceResponseSchema.parse(res.body).documents;
   return document;
+}
+
+// Seen directly in the database: no HTTP route could show bytes that are gone (ADR 0007).
+function storedBytes(versionId: number) {
+  return db.select().from(versionFile).where(eq(versionFile.versionId, versionId));
 }
 
 // Forty lines of ten words: about 400 words, more than one Chunk.
@@ -55,7 +66,7 @@ const longPage = Array.from(
   (_, i) => `Line ${i + 1} of the lease explains rent deposits repairs and notice.`,
 );
 
-describe('processVersion', () => {
+describe('runProcessingJob', () => {
   it('turns a multi-page PDF into Ready Chunks with page numbers, then deletes the file bytes', async () => {
     const alice = await signUp();
     const job = await uploadAndGetJob(alice, [
@@ -64,7 +75,7 @@ describe('processVersion', () => {
       ['The third page covers parking.'],
     ]);
 
-    await processVersion({ db, embedder }, job);
+    await runJob(job);
 
     expect(await onlyDocument(alice)).toMatchObject({ status: 'ready', failureReason: null });
     const chunks = await db.select().from(chunk).where(eq(chunk.versionId, job.versionId));
@@ -77,50 +88,55 @@ describe('processVersion', () => {
     }
     const [ver] = await db.select().from(version).where(eq(version.id, job.versionId));
     expect(ver?.embeddingModel).toBe(embeddingModel);
-    // Seen directly in the database: no HTTP route could show bytes that are gone (ADR 0007).
-    expect(
-      await db.select().from(versionFile).where(eq(versionFile.versionId, job.versionId)),
-    ).toEqual([]);
+    expect(await storedBytes(job.versionId)).toEqual([]);
   });
 
   it('fails a scanned PDF with a clear reason, and deletes its bytes too', async () => {
     const bob = await signUp();
     const job = await uploadAndGetJob(bob, ['scanned', 'scanned']);
 
-    await processVersion({ db, embedder }, job);
+    await runJob(job);
 
     expect(await onlyDocument(bob)).toMatchObject({
       status: 'failed',
       failureReason: expect.stringMatching(/no text layer/),
     });
     expect(await db.select().from(chunk).where(eq(chunk.versionId, job.versionId))).toEqual([]);
-    expect(
-      await db.select().from(versionFile).where(eq(versionFile.versionId, job.versionId)),
-    ).toEqual([]);
+    expect(await storedBytes(job.versionId)).toEqual([]);
   });
 
   it('retries a Version whose Processing throws, and fails it after the last attempt', async () => {
     const carol = await signUp();
     const job = await uploadAndGetJob(carol, [['A page about gardens.']]);
+    // Drizzle errors carry query values, so a thrown error can hold Document text.
     const broken: Embedder = {
       countTokens: embedder.countTokens,
-      embed: () => Promise.reject(new Error('model crashed')),
+      embed: () => Promise.reject(new Error('could not embed: A page about gardens.')),
     };
 
-    await expect(
-      runProcessingJob({ db, embedder: broken }, { data: job, retryCount: 0, retryLimit: 2 }),
-    ).rejects.toThrow('model crashed');
+    // pg-boss stores what the handler throws in its own table, which outlives the Document.
+    const first = await runJob(job, { use: broken }).catch((err: unknown) => err);
+    expect(first).toBeInstanceOf(Error);
+    expect(JSON.stringify(first, Object.getOwnPropertyNames(first))).not.toMatch(/gardens/);
     expect(await onlyDocument(carol)).toMatchObject({ status: 'processing' });
 
-    await expect(
-      runProcessingJob({ db, embedder: broken }, { data: job, retryCount: 2, retryLimit: 2 }),
-    ).rejects.toThrow('model crashed');
+    await expect(runJob(job, { use: broken, retryCount: 2 })).rejects.toThrow();
     expect(await onlyDocument(carol)).toMatchObject({
       status: 'failed',
       failureReason: expect.stringMatching(/try uploading it again/),
     });
-    expect(
-      await db.select().from(versionFile).where(eq(versionFile.versionId, job.versionId)),
-    ).toEqual([]);
+    expect(await storedBytes(job.versionId)).toEqual([]);
+  });
+
+  it("leaves another User's Version untouched when a job names the wrong User", async () => {
+    const dana = await signUp();
+    const eve = await signUp();
+    const job = await uploadAndGetJob(dana, [['A page about bees.']]);
+
+    await runJob({ userId: eve.userId, versionId: job.versionId }, { retryCount: 2 });
+
+    expect(await onlyDocument(dana)).toMatchObject({ status: 'queued' });
+    expect(await storedBytes(job.versionId)).toHaveLength(1);
+    expect(await db.select().from(chunk).where(eq(chunk.versionId, job.versionId))).toEqual([]);
   });
 });

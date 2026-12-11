@@ -49,17 +49,17 @@ function documentSummaries(db: Db, userId: string, documentId?: number) {
     .orderBy(desc(document.createdAt), desc(document.id));
 }
 
-export interface UploadedFile {
+export interface Pdf {
   name: string;
   bytes: Buffer;
   pageCount: number;
 }
 
 /**
- * Stores an uploaded file as a new Document with one Queued Version holding its bytes,
+ * Stores a PDF as a new Document with one Queued Version holding its bytes,
  * or returns null when the User already has `maxDocuments` Documents.
  */
-export function createUpload(db: Db, userId: string, file: UploadedFile, maxDocuments: number) {
+export function createDocument(db: Db, userId: string, file: Pdf, maxDocuments: number) {
   return db.transaction(async (tx) => {
     // Locking the User's row makes concurrent uploads count one after another.
     await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for('update');
@@ -91,4 +91,9 @@ export function createUpload(db: Db, userId: string, file: UploadedFile, maxDocu
       },
     };
   });
+}
+
+/** Deletes one of the User's Documents; its Versions, Chunks and file bytes go with it. */
+export async function deleteDocument(db: Db, userId: string, documentId: number) {
+  await db.delete(document).where(and(eq(document.id, documentId), eq(document.userId, userId)));
 }

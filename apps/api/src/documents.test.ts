@@ -1,14 +1,12 @@
 import { Pool } from 'pg';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import {
-  documentResponseSchema,
-  uploadResponseSchema,
-  workspaceResponseSchema,
-} from '@askmydocs/shared';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { apiErrorSchema, documentResponseSchema, workspaceResponseSchema } from '@askmydocs/shared';
 import { createApp } from './app';
 import { loadConfig } from './config';
+import type { JobQueue } from './queue';
 import { recordingQueue } from './test-support/queue';
+import { deleteDocument } from './data/documents';
 import { createDb } from './db/client';
 import { runMigrations } from './db/migrate';
 import { makePdf } from './test-support/pdf';
@@ -55,7 +53,7 @@ describe('POST /documents', () => {
     const res = await upload(alice, twoPagePdf, 'lease.pdf');
 
     expect(res.status).toBe(201);
-    const { document } = uploadResponseSchema.parse(res.body);
+    const { document } = documentResponseSchema.parse(res.body);
     expect(document).toMatchObject({ name: 'lease.pdf', status: 'queued', pageCount: 2 });
     expect((await workspace(alice)).documents).toEqual([
       expect.objectContaining({ id: document.id, name: 'lease.pdf', status: 'queued' }),
@@ -125,12 +123,33 @@ describe('POST /documents', () => {
     expect((await workspace(frank)).documents.map((d) => d.name)).toEqual(['first.pdf']);
   });
 
+  it('keeps no Document when its job cannot be queued, and logs no error text', async () => {
+    const failingQueue: JobQueue = {
+      sendProcessing: () => Promise.reject(new Error('insert failed: lease.pdf')),
+    };
+    const noQueue = createApp({ pool, config, queue: failingQueue });
+    const henry = await signUp();
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const res = await request(noQueue)
+      .post('/documents')
+      .set('Origin', webOrigin)
+      .set('Cookie', henry.cookie)
+      .attach('file', twoPagePdf, { filename: 'lease.pdf', contentType: 'application/pdf' });
+
+    expect(res.status).toBe(500);
+    expect(apiErrorSchema.parse(res.body).error).toMatch(/try again/i);
+    expect(JSON.stringify(logged.mock.calls)).not.toMatch(/insert failed|lease/);
+    logged.mockRestore();
+    expect((await workspace(henry)).documents).toEqual([]);
+  });
+
   it('keeps a file name written in any language', async () => {
     const grace = await signUp();
 
     const res = await upload(grace, twoPagePdf, 'résumé 履歴書.pdf');
 
-    expect(uploadResponseSchema.parse(res.body).document.name).toBe('résumé 履歴書.pdf');
+    expect(documentResponseSchema.parse(res.body).document.name).toBe('résumé 履歴書.pdf');
   });
 });
 
@@ -138,7 +157,7 @@ describe('GET /documents/:id', () => {
   it('shows a Document and its Version Status to its owner only', async () => {
     const owner = await signUp();
     const other = await signUp();
-    const uploaded = uploadResponseSchema.parse(
+    const uploaded = documentResponseSchema.parse(
       (await upload(owner, twoPagePdf, 'contract.pdf')).body,
     ).document;
     const read = (user: TestUser, id: string | number) =>
@@ -154,5 +173,21 @@ describe('GET /documents/:id', () => {
     expect(theirs.body).toEqual({ error: 'No such Document.' });
     expect((await read(owner, 'not-a-number')).status).toBe(404);
     expect((await read(owner, '99999999999999999999')).status).toBe(404);
+  });
+});
+
+describe('deleteDocument', () => {
+  it("deletes the User's own Document, never another User's", async () => {
+    const owner = await signUp();
+    const other = await signUp();
+    const { id } = documentResponseSchema.parse(
+      (await upload(owner, twoPagePdf, 'mine.pdf')).body,
+    ).document;
+
+    await deleteDocument(db, other.userId, id);
+    expect((await workspace(owner)).documents.map((d) => d.id)).toEqual([id]);
+
+    await deleteDocument(db, owner.userId, id);
+    expect((await workspace(owner)).documents).toEqual([]);
   });
 });

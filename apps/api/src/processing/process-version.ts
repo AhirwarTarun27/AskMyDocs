@@ -1,5 +1,6 @@
 import { completeVersion, failVersion, startProcessing } from '../data/processing';
 import type { Db } from '../db/client';
+import { errorName } from '../log';
 import { extractPages } from '../pdf';
 import type { ProcessingJob } from '../queue';
 import { chunkPages } from './chunk';
@@ -17,7 +18,7 @@ const batchSize = 16;
  * and stores them; the Version ends Ready, or Failed with a reason. Either way its file
  * bytes are deleted (ADR 0007). Logs hold ids, counts and timings only (invariant 6).
  */
-export async function processVersion(
+async function processVersion(
   { db, embedder }: { db: Db; embedder: Embedder },
   { userId, versionId }: ProcessingJob,
 ) {
@@ -54,7 +55,7 @@ export const unexpectedReason =
 
 /**
  * The pg-boss handler body: runs processVersion, and on the last attempt marks the Version
- * Failed before rethrowing, so it never stays Processing for ever.
+ * Failed before throwing, so it never stays Processing for ever.
  */
 export async function runProcessingJob(
   deps: { db: Db; embedder: Embedder },
@@ -65,13 +66,10 @@ export async function runProcessingJob(
   } catch (err) {
     const { userId, versionId } = job.data;
     const last = job.retryCount >= job.retryLimit;
-    // The name only: Drizzle's error messages include query values, i.e. Document text.
-    console.error(`version ${versionId} attempt ${job.retryCount + 1} threw ${errorName(err)}`);
+    const name = errorName(err);
+    console.error(`version ${versionId} attempt ${job.retryCount + 1} threw ${name}`);
     if (last) await failVersion(deps.db, userId, versionId, unexpectedReason);
-    throw err;
+    // pg-boss stores what the handler throws in its job table, which outlives the Document.
+    throw new Error(`Processing threw ${name}`);
   }
-}
-
-function errorName(err: unknown) {
-  return err instanceof Error ? err.name : typeof err;
 }

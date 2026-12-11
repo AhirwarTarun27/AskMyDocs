@@ -1,18 +1,19 @@
 import { toNodeHandler } from 'better-auth/node';
 import cors from 'cors';
-import express from 'express';
+import express, { type ErrorRequestHandler } from 'express';
 import type { Pool } from 'pg';
 import { z } from 'zod';
 import type {
+  ApiError,
   DocumentResponse,
   HealthResponse,
-  UploadResponse,
   WorkspaceResponse,
 } from '@askmydocs/shared';
 import { createAuth } from './auth';
 import type { Config } from './config';
-import { createUpload, getDocument, listDocuments } from './data/documents';
+import { createDocument, deleteDocument, getDocument, listDocuments } from './data/documents';
 import { createDb } from './db/client';
+import { errorName } from './log';
 import { countPages } from './pdf';
 import type { JobQueue } from './queue';
 import { requireSession } from './session';
@@ -72,21 +73,21 @@ export function createApp({ pool, config, queue }: AppDeps) {
 
   userRoutes.post('/documents', receiveFile(config), async (req, res) => {
     if (!req.file) {
-      res.status(400).json({ error: 'Choose a PDF to upload.' });
+      res.status(400).json({ error: 'Choose a PDF to upload.' } satisfies ApiError);
       return;
     }
     const pages = await countPages(req.file.buffer);
     if (pages === null) {
-      res.status(415).json({ error: 'This file is not a PDF we can open.' });
+      res.status(415).json({ error: 'This file is not a PDF we can open.' } satisfies ApiError);
       return;
     }
     if (pages > config.MAX_PAGES) {
-      res
-        .status(422)
-        .json({ error: `This PDF has ${pages} pages; the limit is ${config.MAX_PAGES}.` });
+      res.status(422).json({
+        error: `This PDF has ${pages} pages; the limit is ${config.MAX_PAGES}.`,
+      } satisfies ApiError);
       return;
     }
-    const created = await createUpload(
+    const created = await createDocument(
       db,
       res.locals.user.id,
       { name: req.file.originalname, bytes: req.file.buffer, pageCount: pages },
@@ -95,27 +96,45 @@ export function createApp({ pool, config, queue }: AppDeps) {
     if (!created) {
       res.status(409).json({
         error: `You have reached the limit of ${config.MAX_DOCUMENTS_PER_USER} Documents. Delete one to upload another.`,
-      });
+      } satisfies ApiError);
       return;
     }
     const { document, versionId } = created;
-    await queue.sendProcessing({ userId: res.locals.user.id, versionId });
-    res.status(201).json({ document: toSummary(document) } satisfies UploadResponse);
+    try {
+      await queue.sendProcessing({ userId: res.locals.user.id, versionId });
+    } catch (err) {
+      // Never queued, it would stay Queued for ever and count against the limit.
+      await deleteDocument(db, res.locals.user.id, document.id);
+      throw err;
+    }
+    res.status(201).json({ document: toSummary(document) } satisfies DocumentResponse);
   });
 
   userRoutes.get('/documents/:id', async (req, res) => {
     const id = documentIdSchema.safeParse(req.params.id);
     const document = id.success ? await getDocument(db, res.locals.user.id, id.data) : undefined;
     if (!document) {
-      res.status(404).json({ error: 'No such Document.' });
+      res.status(404).json({ error: 'No such Document.' } satisfies ApiError);
       return;
     }
     res.json({ document: toSummary(document) } satisfies DocumentResponse);
   });
 
   app.use(userRoutes);
+  app.use(handleError);
   return app;
 }
+
+/**
+ * Replaces Express's default handler, which prints the whole error: its message can hold
+ * query values, i.e. Document text (invariant 6).
+ */
+const handleError: ErrorRequestHandler = (err, req, res, _next) => {
+  console.error(`${req.method} ${req.path} threw ${errorName(err)}`);
+  res
+    .status(500)
+    .json({ error: 'Something went wrong on our side. Try again.' } satisfies ApiError);
+};
 
 function toSummary<T extends { createdAt: Date }>(row: T) {
   return { ...row, createdAt: row.createdAt.toISOString() };

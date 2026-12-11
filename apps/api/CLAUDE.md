@@ -7,5 +7,5 @@
 - `npm audit` flags an old esbuild inside drizzle-kit (dev server advisory). drizzle-kit never starts that server and is dev-only; the suggested fix downgrades drizzle-kit, so leave it.
 - secretlint flags a connection URL whose password looks real (4+ characters, not equal to the username, not a placeholder such as `password`), even a fake one in a test. A dummy URL only needs host and port: `postgres://127.0.0.1:1/none` is refused without credentials.
 - zod's `.default()` applies only to `undefined`, but a `.env` copied from `.env.example` sets empty strings (`z.coerce.number()` turns `''` into 0). `loadConfig` drops empty values first; keep that when adding variables.
-- Drizzle's `DrizzleQueryError` message includes the query's parameter values, i.e. Document text. Log `err.name` and ids only, never `err.message` or the error object (invariant 6).
+- Drizzle's `DrizzleQueryError` message includes the query's parameter values, i.e. Document text. Log `err.name` and ids only, never `err.message` or the error object (invariant 6). The same goes for what a pg-boss handler throws (stored in `pgboss.job.output`) and for Express's default error handler (prints the stack): `app.ts` has its own.
 - multer decodes file names as latin1 by default, so a browser's UTF-8 name (`résumé.pdf`) arrives garbled. Set `defParamCharset: 'utf8'` (`src/upload.ts`).

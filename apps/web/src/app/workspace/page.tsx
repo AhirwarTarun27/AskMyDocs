@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { workspaceResponseSchema, type WorkspaceResponse } from '@askmydocs/shared';
-import { API_URL } from '@/lib/api';
+import { API_URL, apiUnreachable } from '@/lib/api';
 import { DocumentList } from './document-list';
 import { UploadButton } from './upload-button';
 
@@ -65,9 +65,7 @@ export default function WorkspacePage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-16">
       {state.kind === 'loading' && <p className="text-graphite">Loading your workspace...</p>}
-      {state.kind === 'offline' && (
-        <p className="text-redline">Can&apos;t reach the API. Check that it is running.</p>
-      )}
+      {state.kind === 'offline' && <p className="text-redline">{apiUnreachable}</p>}
       {state.kind === 'ready' && (
         <>
           <div className="flex flex-col gap-1">

@@ -11,14 +11,12 @@ import {
   unique,
   vector,
 } from 'drizzle-orm/pg-core';
+import { versionStatuses } from '@askmydocs/shared';
 import { user } from './auth-schema';
 
 export * from './auth-schema';
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
-
-export const versionStatuses = ['queued', 'processing', 'ready', 'failed'] as const;
-export type VersionStatus = (typeof versionStatuses)[number];
 
 /** A Document a User uploaded, across all its Versions. */
 export const document = pgTable(

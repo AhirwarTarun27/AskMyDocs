@@ -1,10 +1,8 @@
 'use client';
 
 import { useState, type ChangeEvent } from 'react';
-import { z } from 'zod';
-import { API_URL } from '@/lib/api';
-
-const apiErrorSchema = z.object({ error: z.string() });
+import { apiErrorSchema } from '@askmydocs/shared';
+import { API_URL, apiUnreachable } from '@/lib/api';
 
 /** Picks a PDF and uploads it at once; the API's refusal, if any, shows below the button. */
 export function UploadButton({ onUploaded }: { onUploaded: () => void }) {
@@ -26,9 +24,12 @@ export function UploadButton({ onUploaded }: { onUploaded: () => void }) {
         credentials: 'include',
       });
       if (res.ok) onUploaded();
-      else setError(apiErrorSchema.safeParse(await res.json()).data?.error ?? 'Upload failed.');
+      else
+        setError(
+          apiErrorSchema.safeParse(await res.json()).data?.error ?? 'Upload failed. Try again.',
+        );
     } catch {
-      setError("Can't reach the API. Check that it is running.");
+      setError(apiUnreachable);
     }
     input.value = ''; // So choosing the same file again uploads it again.
     setPending(false);

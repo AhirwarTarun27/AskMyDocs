@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'express';
 import multer from 'multer';
+import type { ApiError } from '@askmydocs/shared';
 import type { Config } from './config';
 
 /**
@@ -17,7 +18,9 @@ export function receiveFile(config: Config): RequestHandler {
   return (req, res, next) => {
     read(req, res, (err: unknown) => {
       if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
-        res.status(413).json({ error: `This file is over the ${config.MAX_FILE_MB} MB limit.` });
+        res.status(413).json({
+          error: `This file is over the ${config.MAX_FILE_MB} MB limit.`,
+        } satisfies ApiError);
         return;
       }
       next(err);

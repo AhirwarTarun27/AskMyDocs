@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 /** Where a Version is in Processing. */
-export const versionStatusSchema = z.enum(['queued', 'processing', 'ready', 'failed']);
+export const versionStatuses = ['queued', 'processing', 'ready', 'failed'] as const;
+export const versionStatusSchema = z.enum(versionStatuses);
 export type VersionStatus = z.infer<typeof versionStatusSchema>;
 
 /** A Document as the list shows it: its Latest Version's status, and why it failed if it did. */
@@ -16,10 +17,6 @@ export const documentSummarySchema = z.object({
 });
 export type DocumentSummary = z.infer<typeof documentSummarySchema>;
 
-/** Response of POST /documents. */
-export const uploadResponseSchema = z.object({ document: documentSummarySchema });
-export type UploadResponse = z.infer<typeof uploadResponseSchema>;
-
-/** Response of GET /documents/:id. */
+/** Response of POST /documents and GET /documents/:id. */
 export const documentResponseSchema = z.object({ document: documentSummarySchema });
 export type DocumentResponse = z.infer<typeof documentResponseSchema>;
