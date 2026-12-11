@@ -1,7 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { inProgressStatuses } from '@askmydocs/shared';
-import type { Db } from '../platform/db/client';
-import { chunk, document, version, versionFile } from '../platform/db/schema';
+import type { Db } from '../../platform/db/client';
+import { chunk, document, version, versionFile } from '../../platform/db/schema';
 
 // Owner-scoped like every data function (invariant 1): the worker passes the userId
 // carried in the job, so a job can only ever touch its own User's Version.

@@ -1,9 +1,9 @@
-import { completeVersion, failVersion, startProcessing } from '../data/processing';
-import type { Db } from '../platform/db/client';
-import { errorName } from '../platform/log';
-import { extractPages } from '../platform/pdf';
-import type { ProcessingJob } from '../platform/queue';
+import type { Db } from '../../platform/db/client';
+import { errorName } from '../../platform/log';
+import { extractPages } from '../../platform/pdf';
+import type { ProcessingJob } from '../../platform/queue';
 import { chunkPages } from './chunk';
+import { completeVersion, failVersion, startProcessing } from './data';
 import { type Embedder, embeddingModel } from './embedder';
 
 // Wording from docs/design.md (Failed state).
