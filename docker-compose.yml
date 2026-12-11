@@ -1,0 +1,43 @@
+name: askmydocs
+
+# Compose reads the repo-root .env for ${...} values; no password lives in this file.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: askmydocs
+      POSTGRES_DB: askmydocs
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      # 5433 on the host, localhost only, so a local Postgres on 5432 does not clash.
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U askmydocs -d askmydocs']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build: { context: ., target: api }
+    init: true
+    environment:
+      # Inside Docker the database is the db service, not localhost:5433.
+      DATABASE_URL: postgres://askmydocs:${POSTGRES_PASSWORD}@db:5432/askmydocs
+    ports:
+      - '127.0.0.1:4000:4000'
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: { context: ., target: web }
+    init: true
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      - api
+
+volumes:
+  db-data:

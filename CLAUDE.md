@@ -1,10 +1,10 @@
-# ChatWithDocs
+# AskMyDocs
 
 Anyone signs up, uploads their own PDFs, and asks questions answered only from those documents, each claim backed by a checked citation. A ViralLens take-home: `docs/brief.md` holds what the reviewers asked for and will test.
 
 ## Layout
 
-npm workspaces monorepo. The scaffold ticket creates it; until then this section is the plan.
+npm workspaces monorepo.
 
 - `apps/web`: Next.js App Router + Tailwind. A client of the Express API only; all data comes over HTTP.
 - `apps/api`: Express API, plus the processing worker (a second entry point in the same code).
@@ -14,7 +14,21 @@ Stack: Postgres + pgvector via Drizzle, Better Auth (database sessions), pg-boss
 
 ## Commands
 
-The scaffold ticket adds them here, from the `package.json` scripts.
+Run from the repo root. Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD` first: every `docker compose` command needs it.
+
+- `docker compose up --build`: everything in Docker: Postgres (`localhost:5433`), API (`:4000`), web app (`:3000`).
+- `docker compose up -d db`: only Postgres, for working with the dev servers below (they use the same ports as the API and web containers).
+- `npm run dev -w @askmydocs/api`: API on `:4000`; applies pending migrations on start.
+- `npm run dev -w @askmydocs/web`: web app on `:3000`.
+- `npm run worker -w @askmydocs/api`: processing worker entry point (no job handlers yet).
+- `npm run typecheck`, `npm run lint`, `npm test`: all workspaces. Tests need the database up.
+- `npm run format` / `npm run format:check`: Prettier (code and config; Markdown is skipped).
+- `npm run secretlint`: secret scan of the whole repo.
+- `npm run db:generate -w @askmydocs/api`: new migration from `apps/api/src/db/schema.ts`.
+- `npm run build -w @askmydocs/web`, then `npm start -w @askmydocs/web`: production build and server.
+- `npm start -w @askmydocs/api`: API without watch mode.
+
+The pre-commit hook (husky) runs secretlint on staged files, then typecheck, lint and format check. CI (`.github/workflows/ci.yml`) runs all of the above plus tests and the web build on pull requests and pushes to `main`.
 
 ## Invariants
 
@@ -32,10 +46,14 @@ Every change keeps these. Each has an ADR with the why.
 ## How we work
 
 - Work arrives as GitHub issues: one issue, one branch, one PR, merged with a merge commit so the small commits stay in history.
+- Branch names: `<type>/<issue-number>-<short-slug>`, with the commit types (feat, fix, refactor, docs, test, chore), e.g. `feat/4-accounts`.
 - Test-first (tdd skill) for the invariants and the citation check. Tests run against the real Postgres in Docker; mock only third-party HTTP such as Groq.
 - Before opening a PR, run the code-review, simplify and security-review skills.
 - A PR is done when typecheck, lint and tests pass and every lesson from it is recorded (next section).
 - Use the terms in `GLOSSARY.md` in code, tickets and UI text.
+- TypeScript stays on 6.0.x: TypeScript 7 (the Go port) is npm `latest`, but typescript-eslint supports only `<6.1`. `@types/node` matches the Node major we run (24), not npm `latest`.
+- ESLint stays on 9.x repo-wide: `eslint-config-next` pulls `eslint-plugin-react`, `-import` and `-jsx-a11y`, which peer on ESLint `<=9`. ESLint 10 at the root fails `npm install` with ERESOLVE. `create-next-app` writes `"eslint": "^10"`; keep it on `^9`.
+- Prettier reads only the root `.gitignore`. A tool folder that ignores itself with its own `.gitignore` (such as `.playwright-mcp/` from the Playwright MCP browser) must also go in `.prettierignore`, or `format:check` and the pre-commit hook fail.
 - Text files are UTF-8. Windows PowerShell 5.1 redirection (`>`, `echo >>`) writes UTF-16, so create files with the editor tools or Bash. If git shows a text file as `Bin` in a diff, check its encoding with `file <path>`.
 
 ## Keeping context across sessions

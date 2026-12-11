@@ -1,4 +1,4 @@
-# ChatWithDocs
+# AskMyDocs
 
 People upload their own documents and ask questions answered only from them, with checked citations.
 

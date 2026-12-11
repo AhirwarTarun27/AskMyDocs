@@ -1,0 +1,5 @@
+package-lock.json
+apps/api/drizzle/
+.claude/
+**/*.md
+.playwright-mcp/
