@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { Public_Sans, Source_Serif_4 } from 'next/font/google';
 import Link from 'next/link';
 import { themeScript } from '@/lib/theme';
-import { LogOutButton } from './log-out-button';
-import { ThemeToggle } from './theme-toggle';
+import { LogOutButton } from '@/components/log-out-button';
+import { ThemeToggle } from '@/components/theme-toggle';
 import './globals.css';
 
 // The app's voice (UI and Answers) is Public Sans; text quoted from a Document is Source Serif 4.

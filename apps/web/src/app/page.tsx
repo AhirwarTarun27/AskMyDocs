@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ApiHealth } from './api-health';
+import { ApiHealth } from '@/components/api-health';
 
 export default function Home() {
   return (
