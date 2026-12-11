@@ -1,4 +1,5 @@
 import { Pool } from 'pg';
+import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { uploadResponseSchema, workspaceResponseSchema } from '@askmydocs/shared';
 import { createApp } from './app';
@@ -22,6 +23,11 @@ afterAll(async () => {
 });
 
 const twoPagePdf = makePdf([['Page one says hello.'], ['Page two talks about refunds.']]);
+
+/** An app with tiny limits, so limit tests stay fast. */
+function appWithLimits(limits: Partial<typeof config>) {
+  return createApp({ pool, config: { ...config, ...limits } });
+}
 
 function upload(user: TestUser, bytes: Buffer, fileName: string) {
   return user.agent
@@ -49,5 +55,74 @@ describe('POST /documents', () => {
       expect.objectContaining({ id: document.id, name: 'lease.pdf', status: 'queued' }),
     ]);
     expect((await workspace(bob)).documents).toEqual([]);
+  });
+
+  it('refuses a file over the size limit, and stores nothing', async () => {
+    const small = appWithLimits({ MAX_FILE_MB: 1 });
+    const carol = await signUp();
+    const overOneMb = Buffer.concat([twoPagePdf, Buffer.alloc(1024 * 1024)]);
+
+    const res = await request(small)
+      .post('/documents')
+      .set('Origin', webOrigin)
+      .set('Cookie', carol.cookie)
+      .attach('file', overOneMb, { filename: 'big.pdf', contentType: 'application/pdf' });
+
+    expect(res.status).toBe(413);
+    expect(res.body).toEqual({ error: 'This file is over the 1 MB limit.' });
+    expect((await workspace(carol)).documents).toEqual([]);
+  });
+
+  it('refuses a file that is not a PDF, even when named like one', async () => {
+    const dave = await signUp();
+
+    const res = await upload(dave, Buffer.from('just some text'), 'notes.pdf');
+
+    expect(res.status).toBe(415);
+    expect(res.body).toEqual({ error: 'This file is not a PDF we can open.' });
+    expect((await workspace(dave)).documents).toEqual([]);
+  });
+
+  it('refuses a PDF over the page limit', async () => {
+    const onePage = appWithLimits({ MAX_PAGES: 1 });
+    const erin = await signUp();
+
+    const res = await request(onePage)
+      .post('/documents')
+      .set('Origin', webOrigin)
+      .set('Cookie', erin.cookie)
+      .attach('file', twoPagePdf, { filename: 'two.pdf', contentType: 'application/pdf' });
+
+    expect(res.status).toBe(422);
+    expect(res.body).toEqual({ error: 'This PDF has 2 pages; the limit is 1.' });
+    expect((await workspace(erin)).documents).toEqual([]);
+  });
+
+  it('refuses a new Document once the User has reached the Document limit', async () => {
+    const oneDocument = appWithLimits({ MAX_DOCUMENTS_PER_USER: 1 });
+    const frank = await signUp();
+    const send = (name: string) =>
+      request(oneDocument)
+        .post('/documents')
+        .set('Origin', webOrigin)
+        .set('Cookie', frank.cookie)
+        .attach('file', twoPagePdf, { filename: name, contentType: 'application/pdf' });
+
+    expect((await send('first.pdf')).status).toBe(201);
+    const second = await send('second.pdf');
+
+    expect(second.status).toBe(409);
+    expect(second.body).toEqual({
+      error: 'You have reached the limit of 1 Documents. Delete one to upload another.',
+    });
+    expect((await workspace(frank)).documents.map((d) => d.name)).toEqual(['first.pdf']);
+  });
+
+  it('keeps a file name written in any language', async () => {
+    const grace = await signUp();
+
+    const res = await upload(grace, twoPagePdf, 'résumé 履歴書.pdf');
+
+    expect(uploadResponseSchema.parse(res.body).document.name).toBe('résumé 履歴書.pdf');
   });
 });

@@ -1,14 +1,15 @@
 import { toNodeHandler } from 'better-auth/node';
 import cors from 'cors';
 import express from 'express';
-import multer from 'multer';
 import type { Pool } from 'pg';
 import type { HealthResponse, UploadResponse, WorkspaceResponse } from '@askmydocs/shared';
 import { createAuth } from './auth';
 import type { Config } from './config';
 import { createUpload, listDocuments } from './data/documents';
 import { createDb } from './db/client';
+import { countPages } from './pdf';
 import { requireSession } from './session';
+import { receiveFile } from './upload';
 
 export interface AppDeps {
   pool: Pool;
@@ -58,17 +59,35 @@ export function createApp({ pool, config }: AppDeps) {
     } satisfies WorkspaceResponse);
   });
 
-  const uploadFile = multer({ storage: multer.memoryStorage() }).single('file');
-
-  userRoutes.post('/documents', uploadFile, async (req, res) => {
+  userRoutes.post('/documents', receiveFile(config), async (req, res) => {
     if (!req.file) {
       res.status(400).json({ error: 'Choose a PDF to upload.' });
       return;
     }
-    const { document } = await createUpload(db, res.locals.user.id, {
-      name: req.file.originalname,
-      bytes: req.file.buffer,
-    });
+    const pages = await countPages(req.file.buffer);
+    if (pages === null) {
+      res.status(415).json({ error: 'This file is not a PDF we can open.' });
+      return;
+    }
+    if (pages > config.MAX_PAGES) {
+      res
+        .status(422)
+        .json({ error: `This PDF has ${pages} pages; the limit is ${config.MAX_PAGES}.` });
+      return;
+    }
+    const created = await createUpload(
+      db,
+      res.locals.user.id,
+      { name: req.file.originalname, bytes: req.file.buffer, pageCount: pages },
+      config.MAX_DOCUMENTS_PER_USER,
+    );
+    if (!created) {
+      res.status(409).json({
+        error: `You have reached the limit of ${config.MAX_DOCUMENTS_PER_USER} Documents. Delete one to upload another.`,
+      });
+      return;
+    }
+    const { document } = created;
     res.status(201).json({ document: toSummary(document) } satisfies UploadResponse);
   });
 

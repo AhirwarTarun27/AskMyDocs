@@ -1,6 +1,6 @@
 import { desc, eq, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
-import { document, version, versionFile } from '../db/schema';
+import { document, user, version, versionFile } from '../db/schema';
 
 // Owner-scoped data access (invariant 1): every function takes the owner's userId and
 // touches only that User's rows. Routes never query tables directly.
@@ -29,15 +29,33 @@ export function listDocuments(db: Db, userId: string) {
     .orderBy(desc(document.createdAt), desc(document.id));
 }
 
-/** Stores an uploaded file as a new Document with one Queued Version holding its bytes. */
-export function createUpload(db: Db, userId: string, file: { name: string; bytes: Buffer }) {
+export interface UploadedFile {
+  name: string;
+  bytes: Buffer;
+  pageCount: number;
+}
+
+/**
+ * Stores an uploaded file as a new Document with one Queued Version holding its bytes,
+ * or returns null when the User already has `maxDocuments` Documents.
+ */
+export function createUpload(db: Db, userId: string, file: UploadedFile, maxDocuments: number) {
   return db.transaction(async (tx) => {
+    // Locking the User's row makes concurrent uploads count one after another.
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for('update');
+    if ((await tx.$count(document, eq(document.userId, userId))) >= maxDocuments) return null;
+
     // A single-row insert with returning() always yields exactly one row.
     const [doc] = await tx.insert(document).values({ userId, name: file.name }).returning();
     if (!doc) throw new Error('document insert returned no row');
     const [ver] = await tx
       .insert(version)
-      .values({ documentId: doc.id, fileName: file.name, sizeBytes: file.bytes.length })
+      .values({
+        documentId: doc.id,
+        fileName: file.name,
+        sizeBytes: file.bytes.length,
+        pageCount: file.pageCount,
+      })
       .returning();
     if (!ver) throw new Error('version insert returned no row');
     await tx.insert(versionFile).values({ versionId: ver.id, bytes: file.bytes });
