@@ -16,21 +16,25 @@ const sourceSerif = Source_Serif_4({
 });
 
 /**
- * The <html> document with fonts and the theme script: shared by the root layout and
- * global-error.tsx, which replaces that layout when it fails.
+ * The <html> document with the fonts: shared by the root layout and global-error.tsx,
+ * which replaces that layout when it fails.
  */
-export function HtmlShell({ children }: { children: ReactNode }) {
+export function HtmlShell({ head, children }: { head?: ReactNode; children: ReactNode }) {
   return (
-    // The <head> script sets data-theme before first paint; React must accept that attribute.
+    // The theme script sets data-theme before first paint; React must accept that attribute.
     <html
       lang="en"
       suppressHydrationWarning
       className={`${publicSans.variable} ${sourceSerif.variable} h-full antialiased`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
+      <head>{head}</head>
       <body className="flex min-h-full flex-col bg-page font-sans text-ink">{children}</body>
     </html>
   );
 }
+
+/**
+ * Sets data-theme before first paint. Only in the server-rendered root layout: React never
+ * runs a <script> it renders in the browser, as global-error.tsx is (ThemeToggle covers that).
+ */
+export const themeHead = <script dangerouslySetInnerHTML={{ __html: themeScript }} />;

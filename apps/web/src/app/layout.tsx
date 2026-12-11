@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { HtmlShell } from './html-shell';
+import { HtmlShell, themeHead } from './html-shell';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
-  return <HtmlShell>{children}</HtmlShell>;
+  return <HtmlShell head={themeHead}>{children}</HtmlShell>;
 }
