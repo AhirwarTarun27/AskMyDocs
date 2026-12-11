@@ -1,7 +1,6 @@
 import { Pool } from 'pg';
-import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { apiErrorSchema, documentResponseSchema, workspaceResponseSchema } from '@askmydocs/shared';
+import { apiErrorSchema, documentResponseSchema } from '@askmydocs/shared';
 import { createApp } from './app';
 import { loadConfig } from './config';
 import type { JobQueue } from './queue';
@@ -18,7 +17,7 @@ const pool = new Pool({ connectionString: config.DATABASE_URL });
 const db = createDb(pool);
 const { queue, jobs } = recordingQueue();
 const app = createApp({ pool, config, queue });
-const { signUp, deleteAll } = testUsers(app, webOrigin);
+const { signUp, deleteAll, upload, workspace } = testUsers(app, webOrigin);
 
 beforeAll(() => runMigrations(pool));
 afterAll(async () => {
@@ -31,18 +30,6 @@ const twoPagePdf = makePdf([['Page one says hello.'], ['Page two talks about ref
 /** An app with tiny limits, so limit tests stay fast. */
 function appWithLimits(limits: Partial<typeof config>) {
   return createApp({ pool, config: { ...config, ...limits }, queue: recordingQueue().queue });
-}
-
-function upload(user: TestUser, bytes: Buffer, fileName: string) {
-  return user.agent
-    .post('/documents')
-    .set('Origin', webOrigin)
-    .attach('file', bytes, { filename: fileName, contentType: 'application/pdf' });
-}
-
-async function workspace(user: TestUser) {
-  const res = await user.agent.get('/workspace').set('Origin', webOrigin);
-  return workspaceResponseSchema.parse(res.body);
 }
 
 describe('POST /documents', () => {
@@ -67,11 +54,7 @@ describe('POST /documents', () => {
     const carol = await signUp();
     const overOneMb = Buffer.concat([twoPagePdf, Buffer.alloc(1024 * 1024)]);
 
-    const res = await request(small)
-      .post('/documents')
-      .set('Origin', webOrigin)
-      .set('Cookie', carol.cookie)
-      .attach('file', overOneMb, { filename: 'big.pdf', contentType: 'application/pdf' });
+    const res = await upload(carol, overOneMb, 'big.pdf', small);
 
     expect(res.status).toBe(413);
     expect(res.body).toEqual({ error: 'This file is over the 1 MB limit.' });
@@ -92,11 +75,7 @@ describe('POST /documents', () => {
     const onePage = appWithLimits({ MAX_PAGES: 1 });
     const erin = await signUp();
 
-    const res = await request(onePage)
-      .post('/documents')
-      .set('Origin', webOrigin)
-      .set('Cookie', erin.cookie)
-      .attach('file', twoPagePdf, { filename: 'two.pdf', contentType: 'application/pdf' });
+    const res = await upload(erin, twoPagePdf, 'two.pdf', onePage);
 
     expect(res.status).toBe(422);
     expect(res.body).toEqual({ error: 'This PDF has 2 pages; the limit is 1.' });
@@ -106,15 +85,8 @@ describe('POST /documents', () => {
   it('refuses a new Document once the User has reached the Document limit', async () => {
     const oneDocument = appWithLimits({ MAX_DOCUMENTS_PER_USER: 1 });
     const frank = await signUp();
-    const send = (name: string) =>
-      request(oneDocument)
-        .post('/documents')
-        .set('Origin', webOrigin)
-        .set('Cookie', frank.cookie)
-        .attach('file', twoPagePdf, { filename: name, contentType: 'application/pdf' });
-
-    expect((await send('first.pdf')).status).toBe(201);
-    const second = await send('second.pdf');
+    expect((await upload(frank, twoPagePdf, 'first.pdf', oneDocument)).status).toBe(201);
+    const second = await upload(frank, twoPagePdf, 'second.pdf', oneDocument);
 
     expect(second.status).toBe(409);
     expect(second.body).toEqual({
@@ -131,11 +103,7 @@ describe('POST /documents', () => {
     const henry = await signUp();
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const res = await request(noQueue)
-      .post('/documents')
-      .set('Origin', webOrigin)
-      .set('Cookie', henry.cookie)
-      .attach('file', twoPagePdf, { filename: 'lease.pdf', contentType: 'application/pdf' });
+    const res = await upload(henry, twoPagePdf, 'lease.pdf', noQueue);
 
     expect(res.status).toBe(500);
     expect(apiErrorSchema.parse(res.body).error).toMatch(/try again/i);

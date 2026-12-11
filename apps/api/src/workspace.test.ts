@@ -2,7 +2,6 @@ import { eq } from 'drizzle-orm';
 import { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { workspaceResponseSchema } from '@askmydocs/shared';
 import { createApp } from './app';
 import { loadConfig } from './config';
 import { recordingQueue } from './test-support/queue';
@@ -17,7 +16,7 @@ const webOrigin = config.WEB_ORIGIN;
 const pool = new Pool({ connectionString: config.DATABASE_URL });
 const db = createDb(pool);
 const app = createApp({ pool, config, queue: recordingQueue().queue });
-const { signUp, deleteAll } = testUsers(app, webOrigin);
+const { signUp, deleteAll, upload, workspace } = testUsers(app, webOrigin);
 
 beforeAll(() => runMigrations(pool));
 afterAll(async () => {
@@ -40,20 +39,19 @@ describe('GET /workspace', () => {
     const alice = await signUp();
     const bob = await signUp();
 
-    const aliceEmpty = workspaceResponseSchema.parse((await getWorkspace(alice.agent)).body);
-    const bobEmpty = workspaceResponseSchema.parse((await getWorkspace(bob.agent)).body);
-    expect(aliceEmpty).toEqual({ user: { name: 'Test User', email: alice.email }, documents: [] });
-    expect(bobEmpty).toEqual({ user: { name: 'Test User', email: bob.email }, documents: [] });
+    expect(await workspace(alice)).toEqual({
+      user: { name: 'Test User', email: alice.email },
+      documents: [],
+    });
+    expect(await workspace(bob)).toEqual({
+      user: { name: 'Test User', email: bob.email },
+      documents: [],
+    });
 
-    await alice.agent
-      .post('/documents')
-      .set('Origin', webOrigin)
-      .attach('file', makePdf([['Hello.']]), 'lease.pdf');
+    await upload(alice, makePdf([['Hello.']]), 'lease.pdf');
 
-    const aliceAfter = workspaceResponseSchema.parse((await getWorkspace(alice.agent)).body);
-    const bobAfter = workspaceResponseSchema.parse((await getWorkspace(bob.agent)).body);
-    expect(aliceAfter.documents.map((d) => d.name)).toEqual(['lease.pdf']);
-    expect(bobAfter.documents).toEqual([]);
+    expect((await workspace(alice)).documents.map((d) => d.name)).toEqual(['lease.pdf']);
+    expect((await workspace(bob)).documents).toEqual([]);
   });
 
   it('ends access at once on log out: the session row is gone', async () => {

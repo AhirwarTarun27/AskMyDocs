@@ -66,30 +66,21 @@ export function createDocument(db: Db, userId: string, file: Pdf, maxDocuments: 
     if ((await tx.$count(document, eq(document.userId, userId))) >= maxDocuments) return null;
 
     // A single-row insert with returning() always yields exactly one row.
-    const [doc] = await tx.insert(document).values({ userId, name: file.name }).returning();
-    if (!doc) throw new Error('document insert returned no row');
+    const [doc] = await tx
+      .insert(document)
+      .values({ userId, name: file.name })
+      .returning({ id: document.id });
     const [ver] = await tx
       .insert(version)
       .values({
-        documentId: doc.id,
+        documentId: doc!.id,
         fileName: file.name,
         sizeBytes: file.bytes.length,
         pageCount: file.pageCount,
       })
-      .returning();
-    if (!ver) throw new Error('version insert returned no row');
-    await tx.insert(versionFile).values({ versionId: ver.id, bytes: file.bytes });
-    return {
-      versionId: ver.id,
-      document: {
-        id: doc.id,
-        name: doc.name,
-        status: ver.status,
-        failureReason: ver.failureReason,
-        pageCount: file.pageCount,
-        createdAt: doc.createdAt,
-      },
-    };
+      .returning({ id: version.id });
+    await tx.insert(versionFile).values({ versionId: ver!.id, bytes: file.bytes });
+    return { documentId: doc!.id, versionId: ver!.id };
   });
 }
 

@@ -1,7 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { workspaceResponseSchema } from '@askmydocs/shared';
 import { createApp } from '../app';
 import { loadConfig } from '../config';
 import { createDb } from '../db/client';
@@ -20,7 +19,7 @@ const pool = new Pool({ connectionString: config.DATABASE_URL });
 const db = createDb(pool);
 const { queue, jobs } = recordingQueue();
 const app = createApp({ pool, config, queue });
-const { signUp, deleteAll } = testUsers(app, webOrigin);
+const { signUp, deleteAll, upload, workspace } = testUsers(app, webOrigin);
 let embedder: Embedder;
 
 beforeAll(async () => {
@@ -34,10 +33,7 @@ afterAll(async () => {
 
 /** Uploads over HTTP and returns the job the API sent to the worker. */
 async function uploadAndGetJob(user: TestUser, pages: FixturePage[]) {
-  const res = await user.agent
-    .post('/documents')
-    .set('Origin', webOrigin)
-    .attach('file', makePdf(pages), { filename: 'fixture.pdf', contentType: 'application/pdf' });
+  const res = await upload(user, makePdf(pages), 'fixture.pdf');
   expect(res.status).toBe(201);
   const job = jobs.at(-1);
   expect(job?.userId).toBe(user.userId);
@@ -50,9 +46,7 @@ function runJob(data: ProcessingJob, { retryCount = 0, use = embedder } = {}) {
 }
 
 async function onlyDocument(user: TestUser) {
-  const res = await user.agent.get('/workspace').set('Origin', webOrigin);
-  const [document] = workspaceResponseSchema.parse(res.body).documents;
-  return document;
+  return (await workspace(user)).documents[0];
 }
 
 // Seen directly in the database: no HTTP route could show bytes that are gone (ADR 0007).

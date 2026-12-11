@@ -3,7 +3,11 @@ import { z } from 'zod';
 /** Where a Version is in Processing. */
 export const versionStatuses = ['queued', 'processing', 'ready', 'failed'] as const;
 export const versionStatusSchema = z.enum(versionStatuses);
-export type VersionStatus = z.infer<typeof versionStatusSchema>;
+/** Statuses of a Version still on its way to Ready or Failed. */
+export const inProgressStatuses: readonly z.infer<typeof versionStatusSchema>[] = [
+  'queued',
+  'processing',
+];
 
 /** A Document as the list shows it: its Latest Version's status, and why it failed if it did. */
 export const documentSummarySchema = z.object({

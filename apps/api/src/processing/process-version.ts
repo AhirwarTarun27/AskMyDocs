@@ -7,8 +7,13 @@ import { chunkPages } from './chunk';
 import { type Embedder, embeddingModel } from './embedder';
 
 // Wording from docs/design.md (Failed state).
-export const scannedReason =
+const scannedReason =
   "This PDF has no text layer, so it can't be read yet. Upload a PDF with selectable text.";
+
+interface ProcessingDeps {
+  db: Db;
+  embedder: Embedder;
+}
 
 // Embedding in small batches keeps memory flat on large Documents.
 const batchSize = 16;
@@ -19,7 +24,7 @@ const batchSize = 16;
  * bytes are deleted (ADR 0007). Logs hold ids, counts and timings only (invariant 6).
  */
 async function processVersion(
-  { db, embedder }: { db: Db; embedder: Embedder },
+  { db, embedder }: ProcessingDeps,
   { userId, versionId }: ProcessingJob,
 ) {
   const startedAt = Date.now();
@@ -50,7 +55,7 @@ async function processVersion(
   );
 }
 
-export const unexpectedReason =
+const unexpectedReason =
   'Something went wrong while reading this PDF. Delete it and try uploading it again.';
 
 /**
@@ -58,7 +63,7 @@ export const unexpectedReason =
  * Failed before throwing, so it never stays Processing for ever.
  */
 export async function runProcessingJob(
-  deps: { db: Db; embedder: Embedder },
+  deps: ProcessingDeps,
   job: { data: ProcessingJob; retryCount: number; retryLimit: number },
 ) {
   try {

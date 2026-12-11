@@ -1,4 +1,5 @@
 import { and, eq, inArray } from 'drizzle-orm';
+import { inProgressStatuses } from '@askmydocs/shared';
 import type { Db } from '../db/client';
 import { chunk, document, version, versionFile } from '../db/schema';
 
@@ -25,7 +26,7 @@ export async function startProcessing(db: Db, userId: string, versionId: number)
     .where(
       and(
         inArray(version.id, ownedVersion(db, userId, versionId)),
-        inArray(version.status, ['queued', 'processing']),
+        inArray(version.status, [...inProgressStatuses]),
       ),
     )
     .returning({ id: version.id });

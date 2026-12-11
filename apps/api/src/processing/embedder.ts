@@ -1,9 +1,4 @@
-import {
-  AutoTokenizer,
-  type FeatureExtractionPipeline,
-  pipeline,
-  type PreTrainedTokenizer,
-} from '@huggingface/transformers';
+import { pipeline } from '@huggingface/transformers';
 
 // ADR 0003 and docs/research/transformers-bge-small.md: CLS pooling as the model's authors
 // specify, 8-bit weights for CPU hosts. Changing any part changes every Embedding.
@@ -31,13 +26,10 @@ export function loadEmbedder(): Promise<Embedder> {
 }
 
 async function load(): Promise<Embedder> {
-  const [tokenizer, extractor]: [PreTrainedTokenizer, FeatureExtractionPipeline] =
-    await Promise.all([
-      AutoTokenizer.from_pretrained(modelId),
-      pipeline('feature-extraction', modelId, { dtype: 'q8' }),
-    ]);
+  const extractor = await pipeline('feature-extraction', modelId, { dtype: 'q8' });
   return {
-    countTokens: (text) => tokenizer.encode(text).length,
+    // The pipeline's own tokenizer: the one that decides what the model sees.
+    countTokens: (text) => extractor.tokenizer.encode(text).length,
     embed: async (texts) => {
       const output = await extractor(texts, { pooling: 'cls', normalize: true });
       return output.tolist() as number[][];

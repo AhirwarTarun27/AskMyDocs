@@ -99,15 +99,16 @@ export function createApp({ pool, config, queue }: AppDeps) {
       } satisfies ApiError);
       return;
     }
-    const { document, versionId } = created;
+    const { documentId, versionId } = created;
     try {
       await queue.sendProcessing({ userId: res.locals.user.id, versionId });
     } catch (err) {
       // Never queued, it would stay Queued for ever and count against the limit.
-      await deleteDocument(db, res.locals.user.id, document.id);
+      await deleteDocument(db, res.locals.user.id, documentId);
       throw err;
     }
-    res.status(201).json({ document: toSummary(document) } satisfies DocumentResponse);
+    const document = await getDocument(db, res.locals.user.id, documentId);
+    res.status(201).json({ document: toSummary(document!) } satisfies DocumentResponse);
   });
 
   userRoutes.get('/documents/:id', async (req, res) => {

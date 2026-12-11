@@ -2,7 +2,11 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { workspaceResponseSchema, type WorkspaceResponse } from '@askmydocs/shared';
+import {
+  inProgressStatuses,
+  workspaceResponseSchema,
+  type WorkspaceResponse,
+} from '@askmydocs/shared';
 import { API_URL, apiUnreachable } from '@/lib/api';
 import { DocumentList } from './document-list';
 import { UploadButton } from './upload-button';
@@ -52,7 +56,7 @@ export default function WorkspacePage() {
 
   const inProgress =
     state.kind === 'ready' &&
-    state.workspace.documents.some((d) => d.status === 'queued' || d.status === 'processing');
+    state.workspace.documents.some((d) => inProgressStatuses.includes(d.status));
 
   useEffect(() => {
     if (!inProgress) return;

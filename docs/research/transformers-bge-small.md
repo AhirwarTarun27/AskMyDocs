@@ -13,6 +13,7 @@
 - **dtype.** On the default CPU device the default is `fp32` (`model.onnx`, 133 MB). `dtype: 'q8'` loads `model_quantized.onnx` (34 MB), with less memory and faster CPU inference, at a small quality cost.
 - **Truncation.** The pipeline tokenizes with `truncation: true` and the tokenizer's `model_max_length`, so text past 512 tokens is cut silently (ADR 0003). The chunker must count tokens with the same tokenizer instead of relying on word counts.
 - **Tokenizer.** `AutoTokenizer.from_pretrained('Xenova/bge-small-en-v1.5')`; `tokenizer.encode(text)` returns token ids including [CLS] (101) and [SEP]; `tokenizer.model_max_length` is 512. Verified 2026-12-11.
+- **Counts add up.** The tokenizer splits on whitespace before WordPiece, so a text's token count is the sum of its words' counts (each without [CLS] and [SEP]) plus 2. Verified 2026-12-11 on punctuation, URLs, accents and Japanese; counting 50,000 words one at a time takes about 0.35 s.
 - **Model files.** Downloaded from the Hugging Face Hub on first use and cached in `node_modules/@huggingface/transformers/.cache/` unless `env.cacheDir` is set. `env.allowRemoteModels = false` forbids downloads (load from `env.localModelPath` only).
 
 ## Gotchas

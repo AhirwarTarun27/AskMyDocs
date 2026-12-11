@@ -3,6 +3,8 @@ import { maxTokens } from './embedder';
 // docs/plan.md defaults: about 250 to 300 words, a small overlap, always under the model input.
 const targetWords = 275;
 const overlapWords = 30;
+// The tokenizer adds [CLS] and [SEP] to every text it encodes.
+const specialTokens = 2;
 
 export interface PageChunk {
   /** 1-based page number. */
@@ -11,46 +13,61 @@ export interface PageChunk {
   tokenCount: number;
 }
 
+interface Word {
+  text: string;
+  /** Tokens of this word alone, without the special tokens. */
+  tokens: number;
+}
+
 /**
  * Cuts each page's text into Chunks of about `targetWords` words that never cross a page,
- * so every Chunk has exactly one page number. Neighbours overlap by a few words, and a Chunk
- * is shortened until the model can read all of it.
+ * so every Chunk has exactly one page number. Neighbours overlap by a few words, and no
+ * Chunk holds more tokens than the model reads.
  */
 export function chunkPages(pages: string[], countTokens: (text: string) => number): PageChunk[] {
   return pages.flatMap((text, i) => chunkPage(text, i + 1, countTokens));
 }
 
 function chunkPage(text: string, page: number, countTokens: (text: string) => number) {
-  const words = text.split(/\s+/).filter(Boolean);
+  // The tokenizer splits on spaces before anything else, so a text's tokens are the sum
+  // of its words' tokens: each word is counted once (docs/research/transformers-bge-small.md).
+  const words = text
+    .split(/\s+/)
+    .filter(Boolean)
+    .flatMap((word) => fitWord(word, countTokens));
   const chunks: PageChunk[] = [];
   let start = 0;
   while (start < words.length) {
-    let end = Math.min(start + targetWords, words.length);
-    let chunkText = words.slice(start, end).join(' ');
-    let tokenCount = countTokens(chunkText);
-    while (tokenCount > maxTokens && end - start > 1) {
-      // Shrink in proportion to the overshoot, with a margin so it rarely takes two tries.
-      end = start + Math.max(1, Math.floor(((end - start) * maxTokens * 0.9) / tokenCount));
-      chunkText = words.slice(start, end).join(' ');
-      tokenCount = countTokens(chunkText);
+    let end = start;
+    let tokens = specialTokens;
+    while (end < words.length && end - start < targetWords) {
+      const next = words[end]!.tokens;
+      if (tokens + next > maxTokens) break;
+      tokens += next;
+      end++;
     }
-    if (tokenCount > maxTokens) {
-      // One "word" the model cannot read whole, e.g. text without spaces: cut it into parts.
-      words.splice(start, 1, ...splitWord(chunkText, tokenCount));
-      continue;
-    }
-    chunks.push({ page, text: chunkText, tokenCount });
+    const chunkText = words
+      .slice(start, end)
+      .map((w) => w.text)
+      .join(' ');
+    chunks.push({ page, text: chunkText, tokenCount: tokens });
     if (end === words.length) break;
     start = Math.max(end - overlapWords, start + 1);
   }
   return chunks;
 }
 
-/** Cuts a word into parts that should each fit the model, sized by its token count. */
-function splitWord(word: string, tokenCount: number) {
+/**
+ * The word with its token count, cut in halves until each part fits the model: text
+ * without spaces, such as Japanese, can be one "word" of hundreds of tokens.
+ */
+function fitWord(word: string, countTokens: (text: string) => number): Word[] {
+  const tokens = countTokens(word) - specialTokens;
+  if (tokens + specialTokens <= maxTokens) return [{ text: word, tokens }];
   const chars = Array.from(word);
-  const size = Math.max(1, Math.floor((chars.length * maxTokens * 0.9) / tokenCount));
-  const parts: string[] = [];
-  for (let i = 0; i < chars.length; i += size) parts.push(chars.slice(i, i + size).join(''));
-  return parts;
+  const half = Math.ceil(chars.length / 2);
+  return [
+    ...fitWord(chars.slice(0, half).join(''), countTokens),
+    ...fitWord(chars.slice(half).join(''), countTokens),
+  ];
 }

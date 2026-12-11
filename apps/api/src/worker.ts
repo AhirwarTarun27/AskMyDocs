@@ -12,9 +12,11 @@ const config = loadConfig();
 const pool = new Pool({ connectionString: config.DATABASE_URL });
 const db = createDb(pool);
 
-await runMigrations(pool);
-const embedder = await loadEmbedder();
-const boss = await startBoss(config.DATABASE_URL);
+// The model load does not need the database, so it runs alongside the other steps.
+const [embedder, boss] = await Promise.all([
+  loadEmbedder(),
+  runMigrations(pool).then(() => startBoss(config.DATABASE_URL)),
+]);
 
 await boss.work(
   processingQueue,
