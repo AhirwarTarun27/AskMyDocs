@@ -9,9 +9,11 @@ const publicSans = Public_Sans({
   subsets: ['latin'],
 });
 
+// Not preloaded: quotes appear only after an Answer, so the font loads when first used.
 const sourceSerif = Source_Serif_4({
   variable: '--font-source-serif',
   subsets: ['latin'],
+  preload: false,
 });
 
 export const metadata: Metadata = {
