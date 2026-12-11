@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express';
 import multer from 'multer';
 import type { ApiError } from '@askmydocs/shared';
-import type { Config } from './platform/config';
+import type { Config } from '../../platform/config';
 
 /**
  * Reads the single uploaded file (form field `file`) into memory, refusing it with a

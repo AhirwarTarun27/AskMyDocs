@@ -1,6 +1,6 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
-import type { Db } from '../platform/db/client';
-import { document, user, version, versionFile } from '../platform/db/schema';
+import type { Db } from '../../platform/db/client';
+import { document, user, version, versionFile } from '../../platform/db/schema';
 
 // Owner-scoped data access (invariant 1): every function takes the owner's userId and
 // touches only that User's rows. Routes never query tables directly.
