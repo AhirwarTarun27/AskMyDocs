@@ -1,0 +1,22 @@
+# transformers.js with bge-small-en-v1.5
+
+- **Checked:** 2026-12-11, against `@huggingface/transformers` 4.3.2 (npm `latest`), model `Xenova/bge-small-en-v1.5`.
+- **Sources:** transformers.js README, `docs/source/tutorials/node.md`, `src/pipelines/feature-extraction.js`, `src/utils/dtypes.js`, `src/tokenization_utils.js`, `src/env.js`; model cards for `BAAI/bge-small-en-v1.5` and `Xenova/bge-small-en-v1.5` on Hugging Face; npm registry.
+
+## Findings
+
+- **Package.** `@huggingface/transformers` (not the old `@xenova/transformers`). Runs ONNX models in Node through `onnxruntime-node`; it also pulls `sharp` for images.
+- **Pipeline.** `const extractor = await pipeline('feature-extraction', 'Xenova/bge-small-en-v1.5', { dtype })`, then `await extractor(texts, { pooling, normalize: true })` returns a Tensor; `.tolist()` gives `number[][]`. Load the pipeline once per process and reuse it.
+- **Model.** 384 dimensions, 512-token maximum input, 33.4M parameters (BAAI card).
+- **Pooling: use `cls`.** The BAAI card (the model's authors) takes the first token ([CLS]) as the sentence embedding and L2-normalizes it. The Xenova card's example uses `mean`, which is not how the model was trained. The pipeline supports `pooling: 'cls'`.
+- **Query prefix.** For retrieval queries the model's instruction is `Represent this sentence for searching relevant passages: `. For v1.5 it is optional (BAAI FAQ); passages never get it. Decide in the Ask ticket; Chunks are embedded without it.
+- **dtype.** On the default CPU device the default is `fp32` (`model.onnx`, 133 MB). `dtype: 'q8'` loads `model_quantized.onnx` (34 MB), with less memory and faster CPU inference, at a small quality cost.
+- **Truncation.** The pipeline tokenizes with `truncation: true` and the tokenizer's `model_max_length`, so text past 512 tokens is cut silently (ADR 0003). The chunker must count tokens with the same tokenizer instead of relying on word counts.
+- **Tokenizer.** `AutoTokenizer.from_pretrained('Xenova/bge-small-en-v1.5')`; `tokenizer.encode(text)` returns token ids including [CLS] (101) and [SEP]; `tokenizer.model_max_length` is 512. Verified 2026-12-11.
+- **Model files.** Downloaded from the Hugging Face Hub on first use and cached in `node_modules/@huggingface/transformers/.cache/` unless `env.cacheDir` is set. `env.allowRemoteModels = false` forbids downloads (load from `env.localModelPath` only).
+
+## Gotchas
+
+- npm 11 skips `onnxruntime-node`'s postinstall (allowScripts). Harmless on Windows: the CPU runtime ships in the package, and embedding with `q8` + `cls` worked without it (about 180 MB RSS for tokenizer plus model). Recheck in the Linux Docker image.
+- The first run downloads the model; tests and the Docker image should use a fixed `env.cacheDir` so it is downloaded once (in Docker: at build time, so a cold worker does not fetch from the Hub).
+- Changing pooling, dtype or model changes every vector. The Version records the model it was embedded with (ADR 0003); record dtype and pooling in that name too, e.g. `Xenova/bge-small-en-v1.5:q8:cls`.
