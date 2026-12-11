@@ -3,7 +3,9 @@ import cors from 'cors';
 import express, { type ErrorRequestHandler } from 'express';
 import type { Pool } from 'pg';
 import type { ApiError } from '@askmydocs/shared';
+import { type AnswerModel, askRoutes } from './modules/ask';
 import { documentRoutes } from './modules/documents';
+import type { Embedder } from './modules/processing';
 import { workspaceRoutes } from './modules/workspace';
 import { createAuth } from './platform/auth';
 import type { Config } from './platform/config';
@@ -17,13 +19,16 @@ export interface AppDeps {
   pool: Pool;
   config: Config;
   queue: JobQueue;
+  answerModel: AnswerModel;
+  /** Loads the embedding model on the first Question, not at startup. */
+  loadEmbedder: () => Promise<Embedder>;
 }
 
 /**
  * Builds the whole Express app without listening: server.ts and the tests both use it,
  * so tests drive exactly what production runs.
  */
-export function createApp({ pool, config, queue }: AppDeps) {
+export function createApp({ pool, config, queue, answerModel, loadEmbedder }: AppDeps) {
   const db = createDb(pool);
   const auth = createAuth({
     db,
@@ -47,6 +52,14 @@ export function createApp({ pool, config, queue }: AppDeps) {
   userRoutes.use(requireSession(auth));
   userRoutes.use(workspaceRoutes({ db }));
   userRoutes.use(documentRoutes({ db, config, queue }));
+  userRoutes.use(
+    askRoutes({
+      db,
+      answerModel,
+      loadEmbedder,
+      relevanceThreshold: config.RELEVANCE_THRESHOLD,
+    }),
+  );
 
   app.use(userRoutes);
   app.use(handleError);

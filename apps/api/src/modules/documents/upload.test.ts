@@ -8,12 +8,16 @@ import { makePdf } from '../../test-support/pdf';
 import { recordingQueue } from '../../test-support/queue';
 import { testUsers } from '../../test-support/users';
 import { uploadDocument } from './upload';
+import { noAsk } from '../../test-support/ask';
 
 const config = loadConfig();
 const pool = new Pool({ connectionString: config.DATABASE_URL });
 const db = createDb(pool);
 const { queue, jobs } = recordingQueue();
-const { signUp, deleteAll } = testUsers(createApp({ pool, config, queue }), config.WEB_ORIGIN);
+const { signUp, deleteAll } = testUsers(
+  createApp({ pool, config, queue, ...noAsk }),
+  config.WEB_ORIGIN,
+);
 const limits = { MAX_PAGES: 1, MAX_DOCUMENTS_PER_USER: 1 };
 
 beforeAll(() => runMigrations(pool));

@@ -10,12 +10,13 @@ import { runMigrations } from '../../platform/db/migrate';
 import { session } from '../../platform/db/schema';
 import { makePdf } from '../../test-support/pdf';
 import { testUsers } from '../../test-support/users';
+import { noAsk } from '../../test-support/ask';
 
 const config = loadConfig();
 const webOrigin = config.WEB_ORIGIN;
 const pool = new Pool({ connectionString: config.DATABASE_URL });
 const db = createDb(pool);
-const app = createApp({ pool, config, queue: recordingQueue().queue });
+const app = createApp({ pool, config, queue: recordingQueue().queue, ...noAsk });
 const { signUp, deleteAll, upload, workspace } = testUsers(app, webOrigin);
 
 beforeAll(() => runMigrations(pool));

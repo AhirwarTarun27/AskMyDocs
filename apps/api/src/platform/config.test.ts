@@ -24,6 +24,7 @@ describe('loadConfig', () => {
       MAX_DOCUMENTS_PER_USER: 10,
       GROQ_MODEL: 'openai/gpt-oss-120b',
       GROQ_BACKUP_MODEL: 'openai/gpt-oss-20b',
+      RELEVANCE_THRESHOLD: 0.6,
     });
   });
 
