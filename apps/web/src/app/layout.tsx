@@ -1,9 +1,6 @@
 import type { Metadata } from 'next';
 import { Public_Sans, Source_Serif_4 } from 'next/font/google';
-import Link from 'next/link';
 import { themeScript } from '@/lib/theme';
-import { LogOutButton } from '@/components/log-out-button';
-import { ThemeToggle } from '@/components/theme-toggle';
 import './globals.css';
 
 // The app's voice (UI and Answers) is Public Sans; text quoted from a Document is Source Serif 4.
@@ -35,18 +32,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="flex min-h-full flex-col bg-page font-sans text-ink">
-        <header className="flex items-center justify-between border-b border-rule px-6 py-4">
-          <Link href="/" className="text-lg font-semibold tracking-tight">
-            AskMyDocs
-          </Link>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <LogOutButton />
-          </div>
-        </header>
-        {children}
-      </body>
+      <body className="flex min-h-full flex-col bg-page font-sans text-ink">{children}</body>
     </html>
   );
 }

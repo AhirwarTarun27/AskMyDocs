@@ -3,7 +3,10 @@
 import { useState } from 'react';
 import { authClient } from '@/lib/auth-client';
 
-/** Shown only with a session. Log out deletes the session on the API, then goes to log in. */
+/**
+ * Shown only with a session, and only in the (app) layout, so other pages make no session request.
+ * Log out deletes the session on the API, then goes to log in.
+ */
 export function LogOutButton() {
   const { data: session } = authClient.useSession();
   const [failed, setFailed] = useState(false);
