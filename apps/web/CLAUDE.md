@@ -2,6 +2,11 @@
 
 Read `docs/design.md` before any UI work: use only its color tokens, and check every screen in day and night mode.
 
+## Rules
+
+- Only `src/lib/api.ts` calls the API. Each endpoint gets a function there that parses the response with its `@askmydocs/shared` schema and returns an `ApiResult`: data, logged out, unreachable, or the server's `ApiError` message. Components never call `fetch` or build URLs. (Better Auth calls go through `src/lib/auth-client.ts`.)
+- Components used by one route sit next to its `page.tsx`; components used by several go in `src/components/`.
+
 ## Traps
 
 - Next.js reads `.env` only from `apps/web`; `next.config.ts` loads the repo-root `.env` so there is one env file. `NEXT_PUBLIC_*` values are inlined at build time, so rebuild after changing them.
