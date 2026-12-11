@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { uploadResponseSchema, workspaceResponseSchema } from '@askmydocs/shared';
 import { createApp } from './app';
 import { loadConfig } from './config';
+import { recordingQueue } from './test-support/queue';
 import { createDb } from './db/client';
 import { runMigrations } from './db/migrate';
 import { makePdf } from './test-support/pdf';
@@ -13,7 +14,8 @@ const config = loadConfig();
 const webOrigin = config.WEB_ORIGIN;
 const pool = new Pool({ connectionString: config.DATABASE_URL });
 const db = createDb(pool);
-const app = createApp({ pool, config });
+const { queue, jobs } = recordingQueue();
+const app = createApp({ pool, config, queue });
 const { signUp, deleteAll } = testUsers(app, webOrigin);
 
 beforeAll(() => runMigrations(pool));
@@ -26,7 +28,7 @@ const twoPagePdf = makePdf([['Page one says hello.'], ['Page two talks about ref
 
 /** An app with tiny limits, so limit tests stay fast. */
 function appWithLimits(limits: Partial<typeof config>) {
-  return createApp({ pool, config: { ...config, ...limits } });
+  return createApp({ pool, config: { ...config, ...limits }, queue: recordingQueue().queue });
 }
 
 function upload(user: TestUser, bytes: Buffer, fileName: string) {
@@ -55,6 +57,7 @@ describe('POST /documents', () => {
       expect.objectContaining({ id: document.id, name: 'lease.pdf', status: 'queued' }),
     ]);
     expect((await workspace(bob)).documents).toEqual([]);
+    expect(jobs).toContainEqual({ userId: alice.userId, versionId: expect.any(Number) });
   });
 
   it('refuses a file over the size limit, and stores nothing', async () => {

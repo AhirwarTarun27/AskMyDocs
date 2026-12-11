@@ -8,19 +8,21 @@ import type { Config } from './config';
 import { createUpload, listDocuments } from './data/documents';
 import { createDb } from './db/client';
 import { countPages } from './pdf';
+import type { JobQueue } from './queue';
 import { requireSession } from './session';
 import { receiveFile } from './upload';
 
 export interface AppDeps {
   pool: Pool;
   config: Config;
+  queue: JobQueue;
 }
 
 /**
  * Builds the whole Express app without listening: server.ts and the tests both use it,
  * so tests drive exactly what production runs.
  */
-export function createApp({ pool, config }: AppDeps) {
+export function createApp({ pool, config, queue }: AppDeps) {
   const db = createDb(pool);
   const auth = createAuth({
     db,
@@ -87,7 +89,8 @@ export function createApp({ pool, config }: AppDeps) {
       });
       return;
     }
-    const { document } = created;
+    const { document, versionId } = created;
+    await queue.sendProcessing({ userId: res.locals.user.id, versionId });
     res.status(201).json({ document: toSummary(document) } satisfies UploadResponse);
   });
 

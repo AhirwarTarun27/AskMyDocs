@@ -1,0 +1,76 @@
+import { completeVersion, failVersion, startProcessing } from '../data/processing';
+import type { Db } from '../db/client';
+import { extractPages } from '../pdf';
+import type { ProcessingJob } from '../queue';
+import { chunkPages } from './chunk';
+import { type Embedder, embeddingModel } from './embedder';
+
+export const scannedReason =
+  "We can't read this PDF yet: it has no text layer, as with scanned pages.";
+
+// Embedding in small batches keeps memory flat on large Documents.
+const batchSize = 16;
+
+/**
+ * Processing (ADR 0008): extracts the text of each page, cuts it into Chunks, embeds them
+ * and stores them; the Version ends Ready, or Failed with a reason. Either way its file
+ * bytes are deleted (ADR 0007). Logs hold ids, counts and timings only (invariant 6).
+ */
+export async function processVersion(
+  { db, embedder }: { db: Db; embedder: Embedder },
+  { userId, versionId }: ProcessingJob,
+) {
+  const startedAt = Date.now();
+  const bytes = await startProcessing(db, userId, versionId);
+  if (!bytes) return;
+
+  const chunks = chunkPages(await extractPages(bytes), embedder.countTokens);
+  if (chunks.length === 0) {
+    await failVersion(db, userId, versionId, scannedReason);
+    console.log(`version ${versionId} failed: no text layer`);
+    return;
+  }
+
+  const embeddings: number[][] = [];
+  for (let i = 0; i < chunks.length; i += batchSize) {
+    const batch = chunks.slice(i, i + batchSize);
+    embeddings.push(...(await embedder.embed(batch.map((c) => c.text))));
+  }
+  await completeVersion(
+    db,
+    userId,
+    versionId,
+    chunks.map((c, i) => ({ ...c, embedding: embeddings[i]! })),
+    embeddingModel,
+  );
+  console.log(
+    `version ${versionId} ready: ${chunks.length} chunks in ${Date.now() - startedAt} ms`,
+  );
+}
+
+export const unexpectedReason =
+  'Something went wrong while reading this PDF. Delete it and try uploading it again.';
+
+/**
+ * The pg-boss handler body: runs processVersion, and on the last attempt marks the Version
+ * Failed before rethrowing, so it never stays Processing for ever.
+ */
+export async function runProcessingJob(
+  deps: { db: Db; embedder: Embedder },
+  job: { data: ProcessingJob; retryCount: number; retryLimit: number },
+) {
+  try {
+    await processVersion(deps, job.data);
+  } catch (err) {
+    const { userId, versionId } = job.data;
+    const last = job.retryCount >= job.retryLimit;
+    // The name only: Drizzle's error messages include query values, i.e. Document text.
+    console.error(`version ${versionId} attempt ${job.retryCount + 1} threw ${errorName(err)}`);
+    if (last) await failVersion(deps.db, userId, versionId, unexpectedReason);
+    throw err;
+  }
+}
+
+function errorName(err: unknown) {
+  return err instanceof Error ? err.name : typeof err;
+}

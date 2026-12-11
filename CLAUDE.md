@@ -20,7 +20,7 @@ Run from the repo root. Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD
 - `docker compose up -d db`: only Postgres, for working with the dev servers below (they use the same ports as the API and web containers).
 - `npm run dev -w @askmydocs/api`: API on `:4000`; applies pending migrations on start.
 - `npm run dev -w @askmydocs/web`: web app on `:3000`.
-- `npm run worker -w @askmydocs/api`: processing worker entry point (no job handlers yet).
+- `npm run worker -w @askmydocs/api`: Processing worker; takes uploaded Versions off the pg-boss queue. The first run downloads the embedding model (about 34 MB).
 - `npm run typecheck`, `npm run lint`, `npm test`: all workspaces. Tests need the database up.
 - `npm run format` / `npm run format:check`: Prettier (code and config; Markdown is skipped).
 - `npm run secretlint`: secret scan of the whole repo.

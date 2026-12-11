@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { workspaceResponseSchema } from '@askmydocs/shared';
 import { createApp } from './app';
 import { loadConfig } from './config';
+import { recordingQueue } from './test-support/queue';
 import { createDb } from './db/client';
 import { runMigrations } from './db/migrate';
 import { session } from './db/schema';
@@ -15,7 +16,7 @@ const config = loadConfig();
 const webOrigin = config.WEB_ORIGIN;
 const pool = new Pool({ connectionString: config.DATABASE_URL });
 const db = createDb(pool);
-const app = createApp({ pool, config });
+const app = createApp({ pool, config, queue: recordingQueue().queue });
 const { signUp, deleteAll } = testUsers(app, webOrigin);
 
 beforeAll(() => runMigrations(pool));

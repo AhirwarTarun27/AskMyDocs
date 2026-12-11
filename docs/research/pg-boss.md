@@ -25,3 +25,5 @@
 - pg-boss's schema is outside Drizzle. drizzle-kit only looks at `public` by default, so it will not try to drop `pgboss` tables; keep it that way.
 - `expireInSeconds` defaults to 15 minutes. A 100-page PDF on a 0.1-CPU host may take longer; pass it on `send` once ADR 0010's measurement is in.
 - Handler receives an array even with `batchSize` 1. Destructure `[job]`.
+- `createQueue` does nothing when the queue exists (`ON CONFLICT DO NOTHING`), so changed `retryLimit` or `retryDelay` never reach an existing queue. Use `updateQueue` for that.
+- `boss.work<Data>(name, { includeMetadata: true }, ...)` with an explicit type argument loses the metadata typing (the options type falls back to the default). Type the handler parameter instead: `async ([job]: JobWithMetadata<Data>[]) => ...`.
