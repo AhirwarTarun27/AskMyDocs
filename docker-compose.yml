@@ -30,6 +30,10 @@ services:
       MAX_FILE_MB: ${MAX_FILE_MB:-}
       MAX_PAGES: ${MAX_PAGES:-}
       MAX_DOCUMENTS_PER_USER: ${MAX_DOCUMENTS_PER_USER:-}
+      # Answers; the API refuses to start without the key. Empty models mean the defaults.
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-}
+      GROQ_BACKUP_MODEL: ${GROQ_BACKUP_MODEL:-}
     ports:
       - '127.0.0.1:4000:4000'
     depends_on:

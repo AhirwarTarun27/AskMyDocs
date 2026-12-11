@@ -12,6 +12,11 @@ const envSchema = z.object({
   MAX_FILE_MB: z.coerce.number().int().positive().default(10),
   MAX_PAGES: z.coerce.number().int().positive().default(100),
   MAX_DOCUMENTS_PER_USER: z.coerce.number().int().positive().default(10),
+  /** Only the API server needs it (it refuses to start without it); the worker and tests do not. */
+  GROQ_API_KEY: z.string().optional(),
+  /** Answer model, and the backup used when it is rate-limited (docs/research/groq.md). */
+  GROQ_MODEL: z.string().default('openai/gpt-oss-120b'),
+  GROQ_BACKUP_MODEL: z.string().default('openai/gpt-oss-20b'),
 });
 
 export type Config = z.infer<typeof envSchema>;
