@@ -73,7 +73,7 @@ A new session knows only what is written down.
 - `GLOSSARY.md`: the project's words.
 - `docs/research/`: verified library and service facts, each with the version it was checked against.
 - `docs/ai-log.md`: AI mistakes caught, for the submission.
-- `docs/design.md` (created in setup step 6): the visual design. Read before UI work.
+- `docs/design.md`: the visual design (two voices, color tokens, day and night, states). Read before any UI work.
 
 ## Agent skills
 
