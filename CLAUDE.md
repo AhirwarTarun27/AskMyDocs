@@ -79,7 +79,7 @@ A new session knows only what is written down.
 
 ### Issue tracker
 
-GitHub Issues on this repo, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+GitHub Issues on this repo, via the `gh` CLI. See `docs/agents/issue-tracker.md`. If the shell can't find `gh`, it is installed but not on that session's PATH: call `"C:\Program Files\GitHub CLI\gh.exe"`.
 
 ### Triage labels
 
