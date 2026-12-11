@@ -2,33 +2,27 @@ import express from 'express';
 import { z } from 'zod';
 import type { ApiError, DocumentResponse } from '@askmydocs/shared';
 import type { Config } from '../../platform/config';
-import type { Db } from '../../platform/db/client';
-import type { JobQueue } from '../../platform/queue';
 import { getDocument } from './data';
 import { receiveFile } from './receive-file';
-import { type UploadResult, uploadDocument } from './upload';
+import { toSummary } from './summary';
+import { type UploadDeps, type UploadResult, uploadDocument } from './upload';
 
 // zod 4's int() also refuses numbers beyond Number.MAX_SAFE_INTEGER.
 const documentIdSchema = z.coerce.number().int().positive();
 
-export interface DocumentRoutesDeps {
-  db: Db;
-  config: Config;
-  queue: JobQueue;
-}
-
 /** POST /documents (upload) and GET /documents/:id. Mount behind requireSession. */
-export function documentRoutes({ db, config, queue }: DocumentRoutesDeps) {
+export function documentRoutes(deps: UploadDeps) {
+  const { db, config } = deps;
   const router = express.Router();
 
   router.post('/documents', receiveFile(config), async (req, res) => {
     const file = req.file && { name: req.file.originalname, bytes: req.file.buffer };
-    const result = await uploadDocument({ db, queue, config }, res.locals.user.id, file);
+    const result = await uploadDocument(deps, res.locals.user.id, file);
     if (result.kind === 'created') {
       res.status(201).json({ document: toSummary(result.document) } satisfies DocumentResponse);
       return;
     }
-    const { status, error } = refusal(result);
+    const { status, error } = refusal(result, config);
     res.status(status).json({ error } satisfies ApiError);
   });
 
@@ -46,7 +40,7 @@ export function documentRoutes({ db, config, queue }: DocumentRoutesDeps) {
 }
 
 /** The status code and message for an upload that stored nothing. */
-function refusal(result: Exclude<UploadResult, { kind: 'created' }>) {
+function refusal(result: Exclude<UploadResult, { kind: 'created' }>, config: Config) {
   switch (result.kind) {
     case 'no-file':
       return { status: 400, error: 'Choose a PDF to upload.' };
@@ -55,17 +49,12 @@ function refusal(result: Exclude<UploadResult, { kind: 'created' }>) {
     case 'too-many-pages':
       return {
         status: 422,
-        error: `This PDF has ${result.pages} pages; the limit is ${result.maxPages}.`,
+        error: `This PDF has ${result.pages} pages; the limit is ${config.MAX_PAGES}.`,
       };
     case 'document-limit':
       return {
         status: 409,
-        error: `You have reached the limit of ${result.maxDocuments} Documents. Delete one to upload another.`,
+        error: `You have reached the limit of ${config.MAX_DOCUMENTS_PER_USER} Documents. Delete one to upload another.`,
       };
   }
-}
-
-/** A Document row as the API sends it: dates as ISO strings. */
-export function toSummary<T extends { createdAt: Date }>(row: T) {
-  return { ...row, createdAt: row.createdAt.toISOString() };
 }
