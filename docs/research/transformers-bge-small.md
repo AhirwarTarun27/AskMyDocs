@@ -17,6 +17,7 @@
 
 ## Gotchas
 
-- npm 11 skips `onnxruntime-node`'s postinstall (allowScripts). Harmless on Windows: the CPU runtime ships in the package, and embedding with `q8` + `cls` worked without it (about 180 MB RSS for tokenizer plus model). Recheck in the Linux Docker image.
-- The first run downloads the model; tests and the Docker image should use a fixed `env.cacheDir` so it is downloaded once (in Docker: at build time, so a cold worker does not fetch from the Hub).
+- npm 11 skips `onnxruntime-node`'s postinstall (allowScripts). Harmless on Windows: the CPU runtime ships in the package, and embedding with `q8` + `cls` worked without it (about 180 MB RSS for tokenizer plus model). Also verified in the `node:24-slim` worker image, embedding with networking off (2026-12-11).
+- The first run downloads the model. The worker image downloads it at build time (`Dockerfile`, `worker` target), so a fresh container never fetches from the Hub.
+- `onnxruntime-node` ships native binaries for every platform (about 290 MB in `node_modules`), so every image built from the shared install stage grows by that much. Slim it before hosting (ADR 0010).
 - Changing pooling, dtype or model changes every vector. The Version records the model it was embedded with (ADR 0003); record dtype and pooling in that name too, e.g. `Xenova/bge-small-en-v1.5:q8:cls`.

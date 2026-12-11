@@ -16,7 +16,7 @@ Stack: Postgres + pgvector via Drizzle, Better Auth (database sessions), pg-boss
 
 Run from the repo root. Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD` and `BETTER_AUTH_SECRET` first: `docker compose`, the API and the tests all need them.
 
-- `docker compose up --build`: everything in Docker: Postgres (`localhost:5433`), API (`:4000`), web app (`:3000`).
+- `docker compose up --build`: everything in Docker: Postgres (`localhost:5433`), API (`:4000`), Processing worker (embedding model baked into its image), web app (`:3000`).
 - `docker compose up -d db`: only Postgres, for working with the dev servers below (they use the same ports as the API and web containers).
 - `npm run dev -w @askmydocs/api`: API on `:4000`; applies pending migrations on start.
 - `npm run dev -w @askmydocs/web`: web app on `:3000`.
