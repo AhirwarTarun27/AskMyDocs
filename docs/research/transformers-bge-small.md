@@ -9,7 +9,7 @@
 - **Pipeline.** `const extractor = await pipeline('feature-extraction', 'Xenova/bge-small-en-v1.5', { dtype })`, then `await extractor(texts, { pooling, normalize: true })` returns a Tensor; `.tolist()` gives `number[][]`. Load the pipeline once per process and reuse it.
 - **Model.** 384 dimensions, 512-token maximum input, 33.4M parameters (BAAI card).
 - **Pooling: use `cls`.** The BAAI card (the model's authors) takes the first token ([CLS]) as the sentence embedding and L2-normalizes it. The Xenova card's example uses `mean`, which is not how the model was trained. The pipeline supports `pooling: 'cls'`.
-- **Query prefix.** For retrieval queries the model's instruction is `Represent this sentence for searching relevant passages: `. For v1.5 it is optional (BAAI FAQ); passages never get it. Decide in the Ask ticket; Chunks are embedded without it.
+- **Query prefix.** For retrieval queries the model's instruction is `Represent this sentence for searching relevant passages: `. For v1.5 it is optional (BAAI FAQ); passages never get it. Questions get it, Chunks do not (decided in #6; measured below, it changes little).
 - **dtype.** On the default CPU device the default is `fp32` (`model.onnx`, 133 MB). `dtype: 'q8'` loads `model_quantized.onnx` (34 MB), with less memory and faster CPU inference, at a small quality cost.
 - **Truncation.** The pipeline tokenizes with `truncation: true` and the tokenizer's `model_max_length`, so text past 512 tokens is cut silently (ADR 0003). The chunker must count tokens with the same tokenizer instead of relying on word counts.
 - **Tokenizer.** `AutoTokenizer.from_pretrained('Xenova/bge-small-en-v1.5')`; `tokenizer.encode(text)` returns token ids including [CLS] (101) and [SEP]; `tokenizer.model_max_length` is 512. Verified 2026-12-11.
@@ -23,3 +23,15 @@
 - The first run downloads the model. The worker image downloads it at build time (`Dockerfile`, `worker` target), so a fresh container never fetches from the Hub.
 - `onnxruntime-node` ships native binaries for every platform (about 290 MB in `node_modules`), so every image built from the shared install stage grows by that much. Slim it before hosting (ADR 0010).
 - Changing pooling, dtype or model changes every vector. The Version records the model it was embedded with (ADR 0003); record dtype and pooling in that name too, e.g. `Xenova/bge-small-en-v1.5:q8:cls`.
+
+## Relevance threshold (measured 2026-12-11, #6)
+
+Cosine similarity of a Question to its best passage, q8 model with CLS pooling, over four short passages (lease, warranty, photosynthesis):
+
+| Question | Without prefix | With prefix |
+|---|---|---|
+| Answerable (5) | 0.716 to 0.835 | 0.711 to 0.810 |
+| Off-topic (4) | 0.381 to 0.471 | 0.371 to 0.462 |
+| On-topic, not answered ("Can my landlord keep a pet?") | 0.636 | 0.613 |
+
+Default threshold 0.6 (`RELEVANCE_THRESHOLD`): off-topic Questions never reach Groq. On-topic but unanswered ones do, and end as the Not-Found Answer when no quote verifies. Retune with the Evaluation Set (phase 2).
