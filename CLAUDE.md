@@ -8,7 +8,7 @@ npm workspaces monorepo.
 
 - `apps/web`: Next.js App Router + Tailwind. A client of the Express API only; all data comes over HTTP.
 - `apps/api`: Express API, plus the processing worker (a second entry point in the same code).
-- `packages/shared`: zod schemas for every request and response, used by both apps.
+- `packages/shared`: zod schemas for every request and response, and `endpoints` (each one's method, path and schemas), used by both apps.
 
 Stack: Postgres + pgvector via Drizzle, Better Auth (database sessions), pg-boss job queue, local embeddings (transformers.js, bge-small-en-v1.5), Groq for answers. The reasons live in `docs/adr/`.
 
@@ -55,6 +55,8 @@ Every change keeps these. Each has an ADR with the why.
 - TypeScript stays on 6.0.x: TypeScript 7 (the Go port) is npm `latest`, but typescript-eslint supports only `<6.1`. `@types/node` matches the Node major we run (24), not npm `latest`.
 - ESLint stays on 9.x repo-wide: `eslint-config-next` pulls `eslint-plugin-react`, `-import` and `-jsx-a11y`, which peer on ESLint `<=9`. ESLint 10 at the root fails `npm install` with ERESOLVE. `create-next-app` writes `"eslint": "^10"`; keep it on `^9`.
 - Prettier reads only the root `.gitignore`. A tool folder that ignores itself with its own `.gitignore` (such as `.playwright-mcp/` from the Playwright MCP browser) must also go in `.prettierignore`, or `format:check` and the pre-commit hook fail.
+- The Playwright MCP `browser_file_upload` takes only files inside the repo: put test PDFs in `.playwright-mcp/`.
+- Subagents in a git worktree: skills such as code-review and security-review read the main checkout, so review the worktree's branch diff by hand. Restate the commit rules (no trailers, ask before committing) in every subagent prompt.
 - Text files are UTF-8. Windows PowerShell 5.1 redirection (`>`, `echo >>`) writes UTF-16, so create files with the editor tools or Bash. If git shows a text file as `Bin` in a diff, check its encoding with `file <path>`.
 
 ## Keeping context across sessions

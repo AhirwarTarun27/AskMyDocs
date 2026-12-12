@@ -22,6 +22,9 @@ describe('loadConfig', () => {
       MAX_FILE_MB: 10,
       MAX_PAGES: 100,
       MAX_DOCUMENTS_PER_USER: 10,
+      GROQ_MODEL: 'openai/gpt-oss-120b',
+      GROQ_BACKUP_MODEL: 'openai/gpt-oss-20b',
+      RELEVANCE_THRESHOLD: 0.5,
     });
   });
 

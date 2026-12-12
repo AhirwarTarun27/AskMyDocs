@@ -12,13 +12,14 @@ import { recordingQueue } from '../../test-support/queue';
 import { type TestUser, testUsers } from '../../test-support/users';
 import { type Embedder, embeddingModel, loadEmbedder, maxTokens } from './embedder';
 import { runProcessingJob } from './process-version';
+import { noAsk } from '../../test-support/ask';
 
 const config = loadConfig();
 const webOrigin = config.WEB_ORIGIN;
 const pool = new Pool({ connectionString: config.DATABASE_URL });
 const db = createDb(pool);
 const { queue, jobs } = recordingQueue();
-const app = createApp({ pool, config, queue });
+const app = createApp({ pool, config, queue, ...noAsk });
 const { signUp, deleteAll, upload, workspace } = testUsers(app, webOrigin);
 let embedder: Embedder;
 

@@ -1,7 +1,8 @@
 import express from 'express';
 import { z } from 'zod';
-import type { ApiError, DocumentResponse } from '@askmydocs/shared';
+import { type ApiError, type DocumentResponse, endpoints } from '@askmydocs/shared';
 import type { Config } from '../../platform/config';
+import { route } from '../../platform/route';
 import { getDocument } from './data';
 import { receiveFile } from './receive-file';
 import { toSummary } from './summary';
@@ -15,7 +16,7 @@ export function documentRoutes(deps: UploadDeps) {
   const { db, config } = deps;
   const router = express.Router();
 
-  router.post('/documents', receiveFile(config), async (req, res) => {
+  route(router, endpoints.uploadDocument, receiveFile(config), async (req, res) => {
     const file = req.file && { name: req.file.originalname, bytes: req.file.buffer };
     const result = await uploadDocument(deps, res.locals.user.id, file);
     if (result.kind === 'created') {
@@ -26,7 +27,7 @@ export function documentRoutes(deps: UploadDeps) {
     res.status(status).json({ error } satisfies ApiError);
   });
 
-  router.get('/documents/:id', async (req, res) => {
+  route(router, endpoints.getDocument, async (req, res) => {
     const id = documentIdSchema.safeParse(req.params.id);
     const document = id.success ? await getDocument(db, res.locals.user.id, id.data) : undefined;
     if (!document) {

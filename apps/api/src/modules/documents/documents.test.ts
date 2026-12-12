@@ -11,13 +11,14 @@ import { createDb } from '../../platform/db/client';
 import { runMigrations } from '../../platform/db/migrate';
 import { makePdf } from '../../test-support/pdf';
 import { type TestUser, testUsers } from '../../test-support/users';
+import { noAsk } from '../../test-support/ask';
 
 const config = loadConfig();
 const webOrigin = config.WEB_ORIGIN;
 const pool = new Pool({ connectionString: config.DATABASE_URL });
 const db = createDb(pool);
 const { queue, jobs } = recordingQueue();
-const app = createApp({ pool, config, queue });
+const app = createApp({ pool, config, queue, ...noAsk });
 const { signUp, deleteAll, upload, workspace } = testUsers(app, webOrigin);
 
 beforeAll(() => runMigrations(pool));
@@ -30,7 +31,12 @@ const twoPagePdf = makePdf([['Page one says hello.'], ['Page two talks about ref
 
 /** An app with tiny limits, so limit tests stay fast. */
 function appWithLimits(limits: Partial<typeof config>) {
-  return createApp({ pool, config: { ...config, ...limits }, queue: recordingQueue().queue });
+  return createApp({
+    pool,
+    config: { ...config, ...limits },
+    queue: recordingQueue().queue,
+    ...noAsk,
+  });
 }
 
 describe('POST /documents', () => {
@@ -100,7 +106,7 @@ describe('POST /documents', () => {
     const failingQueue: JobQueue = {
       sendProcessing: () => Promise.reject(new Error('insert failed: lease.pdf')),
     };
-    const noQueue = createApp({ pool, config, queue: failingQueue });
+    const noQueue = createApp({ pool, config, queue: failingQueue, ...noAsk });
     const henry = await signUp();
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
 

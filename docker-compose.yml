@@ -22,6 +22,9 @@ services:
   api:
     build: { context: ., target: api }
     init: true
+    # On stop, the API lets Answers still streaming finish for up to 25 s (src/server.ts);
+    # Docker's default 10 s would kill it first.
+    stop_grace_period: 30s
     environment:
       # Inside Docker the database is the db service, not localhost:5433.
       DATABASE_URL: postgres://askmydocs:${POSTGRES_PASSWORD}@db:5432/askmydocs
@@ -30,6 +33,11 @@ services:
       MAX_FILE_MB: ${MAX_FILE_MB:-}
       MAX_PAGES: ${MAX_PAGES:-}
       MAX_DOCUMENTS_PER_USER: ${MAX_DOCUMENTS_PER_USER:-}
+      # Answers; the API refuses to start without the key. Empty models mean the defaults.
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-}
+      GROQ_BACKUP_MODEL: ${GROQ_BACKUP_MODEL:-}
+      RELEVANCE_THRESHOLD: ${RELEVANCE_THRESHOLD:-}
     ports:
       - '127.0.0.1:4000:4000'
     depends_on:
