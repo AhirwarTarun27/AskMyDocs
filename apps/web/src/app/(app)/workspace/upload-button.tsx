@@ -1,13 +1,15 @@
 'use client';
 
 import { useState, type ChangeEvent } from 'react';
-import { apiErrorSchema } from '@askmydocs/shared';
-import { API_URL, apiUnreachable } from '@/lib/api';
+import { apiUnreachable, uploadDocument } from '@/lib/api';
+import { goToLogIn } from '@/lib/auth-client';
+import { useThrowToErrorPage } from '@/lib/use-throw-to-error-page';
 
 /** Picks a PDF and uploads it at once; the API's refusal, if any, shows below the button. */
 export function UploadButton({ onUploaded }: { onUploaded: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const throwToErrorPage = useThrowToErrorPage();
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -15,24 +17,13 @@ export function UploadButton({ onUploaded }: { onUploaded: () => void }) {
     if (!file) return;
     setPending(true);
     setError(null);
-    const body = new FormData();
-    body.append('file', file);
-    try {
-      const res = await fetch(`${API_URL}/documents`, {
-        method: 'POST',
-        body,
-        credentials: 'include',
-      });
-      if (res.ok) onUploaded();
-      else
-        setError(
-          apiErrorSchema.safeParse(await res.json()).data?.error ?? 'Upload failed. Try again.',
-        );
-    } catch {
-      setError(apiUnreachable);
-    }
+    const result = await uploadDocument(file).catch(throwToErrorPage);
     input.value = ''; // So choosing the same file again uploads it again.
     setPending(false);
+    if (!result) return; // Rejected: the error page is showing.
+    if (result.kind === 'ok') onUploaded();
+    else if (result.kind === 'logged-out') goToLogIn();
+    else setError(result.kind === 'error' ? result.message : apiUnreachable);
   }
 
   return (
