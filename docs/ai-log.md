@@ -95,3 +95,9 @@ Where the AI got something wrong, and how it was caught. The brief asks for one 
 - **What the AI did:** wrote `askQuestion` in `apps/web/src/lib/api.ts` so a connection lost mid-Answer made it reject, though its own rule keeps rejections for contract breaks. The error page then replaced the workspace and the conversation was lost. A stream ending without its final event left "Checking citations..." on screen for good.
 - **How it was caught:** an architecture review of the web to API seam.
 - **Fix:** `askQuestion` reads the whole stream and resolves to the outcome: a dropped connection is `unreachable`, a missing final event an error. Tests in `api.test.ts`.
+
+### 2026-12-12: Uploads trusted Better Auth's origin check, which covers only its own routes
+
+- **What the AI did:** relied on Better Auth's origin check and the SameSite=Lax cookie to stop forged requests. The check covers only `/api/auth/*`, and Lax lets through other origins of the same site, so a multipart `POST /documents` (no CORS preflight) from a sibling subdomain or another localhost port stored a Document as the User.
+- **How it was caught:** an architecture review of the web to API seam; a test then got 201 for a forged upload.
+- **Fix:** `requireWebOrigin` refuses every write on the user routes unless `Origin` is the web app's. Tests in `workspace.test.ts`.

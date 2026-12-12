@@ -11,6 +11,7 @@ import { createAuth } from './platform/auth';
 import type { Config } from './platform/config';
 import { createDb } from './platform/db/client';
 import { healthRoutes } from './platform/health';
+import { requireWebOrigin } from './platform/origin';
 import { errorName } from './platform/log';
 import type { JobQueue } from './platform/queue';
 import { requireSession } from './platform/session';
@@ -47,8 +48,10 @@ export function createApp({ pool, config, queue, answerModel, loadEmbedder }: Ap
 
   app.use(healthRoutes(pool));
 
-  // Every route touching user data goes on this router, so none can skip the session check.
+  // Every route touching user data goes on this router, so none can skip the origin and
+  // session checks.
   const userRoutes = express.Router();
+  userRoutes.use(requireWebOrigin(config.WEB_ORIGIN));
   userRoutes.use(requireSession(auth));
   userRoutes.use(workspaceRoutes({ db }));
   userRoutes.use(documentRoutes({ db, config, queue }));

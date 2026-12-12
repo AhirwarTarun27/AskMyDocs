@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { apiErrorSchema } from '@askmydocs/shared';
 import { createApp } from '../../app';
 import { loadConfig } from '../../platform/config';
 import { recordingQueue } from '../../test-support/queue';
@@ -82,5 +83,36 @@ describe('cross-site requests', () => {
 
     expect(forged.status).toBe(403);
     expect((await getWorkspace(dave.agent)).status).toBe(200);
+  });
+
+  // A multipart POST is a CORS "simple" request: the browser sends it with the cookie and no
+  // preflight, so only the API's own Origin check stops another site uploading as the User.
+  it('refuses an upload sent from another site, or with no Origin, and stores nothing', async () => {
+    const erin = await signUp();
+
+    for (const origin of ['https://evil.example', undefined]) {
+      const sent = request(app).post('/documents').set('Cookie', erin.cookie);
+      if (origin) sent.set('Origin', origin);
+      const res = await sent.attach('file', makePdf([['Forged.']]), {
+        filename: 'forged.pdf',
+        contentType: 'application/pdf',
+      });
+
+      expect(res.status).toBe(403);
+      expect(apiErrorSchema.parse(res.body).error).toBeTruthy();
+    }
+    expect((await workspace(erin)).documents).toEqual([]);
+  });
+
+  it('refuses a Question sent from another site', async () => {
+    const frank = await signUp();
+
+    const res = await request(app)
+      .post('/ask')
+      .set('Origin', 'https://evil.example')
+      .set('Cookie', frank.cookie)
+      .send({ question: 'What is in my Documents?' });
+
+    expect(res.status).toBe(403);
   });
 });
