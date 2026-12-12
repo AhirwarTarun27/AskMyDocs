@@ -55,8 +55,13 @@ export function verifyCitations(
     citations.push({ marker, documentId, documentName, page, quote: text });
   }
   const verified = new Set(citations.map((c) => c.marker));
-  const cleaned = answer.replace(/\s*\[C(\d+)\]/g, (found, n: string) =>
-    verified.has(Number(n)) ? found : '',
+  // Grouped markers such as [C1, C3] become single markers, keeping only verified numbers.
+  const cleaned = answer.replace(
+    /(\s*)\[(C\d+(?:\s*,\s*C?\d+)*)\]/g,
+    (_, space: string, group: string) => {
+      const kept = group.match(/\d+/g)!.filter((n) => verified.has(Number(n)));
+      return kept.length ? space + kept.map((n) => `[C${n}]`).join('') : '';
+    },
   );
   return { answer: cleaned, citations };
 }

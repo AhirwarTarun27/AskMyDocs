@@ -88,6 +88,16 @@ describe('verifyCitations', () => {
     expect(result.answer).toBe('Yes.');
   });
 
+  it('splits a grouped marker and keeps only its verified numbers', () => {
+    const claims = [
+      { marker: 1, quote: 'for two years.' },
+      { marker: 2, quote: 'Returns are free within 30 days.' },
+    ];
+    expect(verifyCitations('Yes [C1, C3].', claims, chunks).answer).toBe('Yes [C1].');
+    expect(verifyCitations('Yes [C1,C2].', claims, chunks).answer).toBe('Yes [C1][C2].');
+    expect(verifyCitations('Yes [C3, C4].', claims, chunks).answer).toBe('Yes.');
+  });
+
   it('keeps one Citation when the model repeats it', () => {
     const claim = { marker: 1, quote: 'for two years.' };
     expect(verifyCitations('Yes [C1].', [claim, claim], chunks).citations).toHaveLength(1);
