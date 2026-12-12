@@ -19,9 +19,12 @@ export interface Embedder {
 
 let loading: Promise<Embedder> | undefined;
 
-/** Loads the tokenizer and model once per process (the first call downloads them). */
+/** Loads the tokenizer and model once per process (the first call downloads them); a failed load is retried on the next call. */
 export function loadEmbedder(): Promise<Embedder> {
-  loading ??= load();
+  loading ??= load().catch((err: unknown) => {
+    loading = undefined;
+    throw err;
+  });
   return loading;
 }
 
