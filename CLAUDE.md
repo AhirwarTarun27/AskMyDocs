@@ -55,6 +55,8 @@ Every change keeps these. Each has an ADR with the why.
 - TypeScript stays on 6.0.x: TypeScript 7 (the Go port) is npm `latest`, but typescript-eslint supports only `<6.1`. `@types/node` matches the Node major we run (24), not npm `latest`.
 - ESLint stays on 9.x repo-wide: `eslint-config-next` pulls `eslint-plugin-react`, `-import` and `-jsx-a11y`, which peer on ESLint `<=9`. ESLint 10 at the root fails `npm install` with ERESOLVE. `create-next-app` writes `"eslint": "^10"`; keep it on `^9`.
 - Prettier reads only the root `.gitignore`. A tool folder that ignores itself with its own `.gitignore` (such as `.playwright-mcp/` from the Playwright MCP browser) must also go in `.prettierignore`, or `format:check` and the pre-commit hook fail.
+- The Playwright MCP `browser_file_upload` takes only files inside the repo: put test PDFs in `.playwright-mcp/`.
+- Subagents in a git worktree: skills such as code-review and security-review read the main checkout, so review the worktree's branch diff by hand. Restate the commit rules (no trailers, ask before committing) in every subagent prompt.
 - Text files are UTF-8. Windows PowerShell 5.1 redirection (`>`, `echo >>`) writes UTF-16, so create files with the editor tools or Bash. If git shows a text file as `Bin` in a diff, check its encoding with `file <path>`.
 
 ## Keeping context across sessions

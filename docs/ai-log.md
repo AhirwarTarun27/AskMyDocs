@@ -41,3 +41,51 @@ Where the AI got something wrong, and how it was caught. The brief asks for one 
 - **What the AI did:** shortened an over-long Chunk word by word, stopping at one word. Text without spaces, such as Japanese, is one "word" of hundreds of tokens, so the embedding model would silently cut it.
 - **How it was caught:** the Spec review; a chunker test with 960 Japanese characters then produced one Chunk over the limit.
 - **Fix:** the chunker cuts such a word into parts. Fact added to `docs/research/transformers-bge-small.md`.
+
+### 2026-12-12: Relevance threshold set from too few Questions
+
+- **What the AI did:** set the relevance threshold to 0.6 from a handful of test Questions, where answerable ones scored 0.71 or more and off-topic ones 0.47 or less.
+- **How it was caught:** a live check against Groq: "Is limescale covered?" scored 0.535 against the page that answers it and got the Not-Found Answer.
+- **Fix:** default lowered to 0.5 (42494f9); the scores and the reasoning are in `docs/research/transformers-bge-small.md`.
+
+### 2026-12-12: The "not Ready" test passed without the Ready filter
+
+- **What the AI did:** tested invariant 2 with a Queued Version. A Queued Version has no Chunks yet, so the test passed even with the Ready filter removed from `retrieveChunks`.
+- **How it was caught:** a mutation check: deleting each filter in `modules/ask/data.ts` in turn, and running the tests. The owner filter failed 4 tests; the Ready and Latest filters failed none.
+- **Fix:** `ask.test.ts` now sets a Version with Chunks back to Processing, and inserts a newer Queued Version, in the database. Each filter now fails at least one test when removed.
+
+### 2026-12-12: Removing prompt tags in one pass let a tag reassemble
+
+- **What the AI did:** `neutralize` in `modules/ask/prompt.ts` removed `<chunk>`-style tags from Document text in a single pass, so `</chu</chunk>nk>` became `</chunk>` and could close the delimiter early.
+- **How it was caught:** a prompt-injection test in `prompt.test.ts` written for that input.
+- **Fix:** `neutralize` repeats until the text stops changing.
+
+### 2026-12-12: A sed rename rewrote words in the system prompt
+
+- **What the AI did:** renamed Source to RetrievedChunk and `[S1]` to `[C1]` with `sed` across `modules/ask`. It also replaced the plain word in prose, leaving the system prompt saying "inside a marker" and "the marker of the marker".
+- **How it was caught:** reading the diff before committing.
+- **Fix:** the prompt reworded by hand, and the nested-tag test corrected.
+
+### 2026-12-12: Review skills reviewed the main checkout, not the worktree
+
+- **What the AI did:** the two subagents working in git worktrees on #14 and #15 ran the code-review and security-review skills, which read the main checkout's diff, not their own branch.
+- **How it was caught:** the agents saw the reviewed diff did not match their branch.
+- **Fix:** both re-ran the security review by hand on their branch diff. Rule added to `CLAUDE.md`.
+
+### 2026-12-12: Theme script rendered in global-error
+
+- **What the AI did:** put the theme `<script>` in `HtmlShell`, which `global-error.tsx` also renders. That page renders in the browser, where React never runs a `<script>` it renders and logs a console error.
+- **How it was caught:** the browser console during a manual check of the error pages.
+- **Fix:** the script lives only in the root layout (c97b57a). Rule in `apps/web/CLAUDE.md`.
+
+### 2026-12-12: Commits carried attribution trailers against the commit rule
+
+- **What the AI did:** ended commits with a `Co-Authored-By` trailer, following a harness default over Tarun's rule of no trailers. The subagents on #14 and #15 did the same, as their prompts did not restate the rule.
+- **How it was caught:** Tarun stopped a commit that had a trailer and had not been shown to him first; checking the rule then found the trailer on most commits of the three branches.
+- **Fix:** commits from 8ab7fbe on have none, and the commit rules go into every subagent prompt (`CLAUDE.md`).
+
+### 2026-12-12: Ran `python` against the uv-only rule
+
+- **What the AI did:** chained a stray `python -` into a shell command, which the rules forbid (Python runs only through `uv run`). It waited on stdin and hung the command.
+- **How it was caught:** the command never returned.
+- **Fix:** stopped it by task id; no Python was needed.
