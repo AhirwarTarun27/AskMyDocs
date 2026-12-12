@@ -1,15 +1,16 @@
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { apiErrorSchema, documentResponseSchema } from '@askmydocs/shared';
-import { createApp } from './app';
-import { loadConfig } from './config';
-import type { JobQueue } from './queue';
-import { recordingQueue } from './test-support/queue';
-import { deleteDocument } from './data/documents';
-import { createDb } from './db/client';
-import { runMigrations } from './db/migrate';
-import { makePdf } from './test-support/pdf';
-import { type TestUser, testUsers } from './test-support/users';
+import { createApp } from '../../app';
+import { loadConfig } from '../../platform/config';
+import type { JobQueue } from '../../platform/queue';
+import { recordingQueue } from '../../test-support/queue';
+import { deleteDocument } from './data';
+import { uploadDocument } from './upload';
+import { createDb } from '../../platform/db/client';
+import { runMigrations } from '../../platform/db/migrate';
+import { makePdf } from '../../test-support/pdf';
+import { type TestUser, testUsers } from '../../test-support/users';
 
 const config = loadConfig();
 const webOrigin = config.WEB_ORIGIN;
@@ -157,5 +158,21 @@ describe('deleteDocument', () => {
 
     await deleteDocument(db, owner.userId, id);
     expect((await workspace(owner)).documents).toEqual([]);
+  });
+});
+
+describe('uploadDocument', () => {
+  it('runs without HTTP: refuses a missing file, stores and queues a PDF, then hits the limit', async () => {
+    const { userId } = await signUp();
+    const deps = { db, queue, config: { ...config, MAX_DOCUMENTS_PER_USER: 1 } };
+    const pdf = { name: 'direct.pdf', bytes: twoPagePdf };
+
+    expect(await uploadDocument(deps, userId, undefined)).toEqual({ kind: 'no-file' });
+    expect(await uploadDocument(deps, userId, pdf)).toMatchObject({
+      kind: 'created',
+      document: { name: 'direct.pdf', status: 'queued', pageCount: 2 },
+    });
+    expect(jobs).toContainEqual({ userId, versionId: expect.any(Number) });
+    expect(await uploadDocument(deps, userId, pdf)).toEqual({ kind: 'document-limit' });
   });
 });

@@ -2,9 +2,9 @@ import { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
 import { healthResponseSchema } from '@askmydocs/shared';
-import { createApp } from './app';
+import { createApp } from '../app';
+import { recordingQueue } from '../test-support/queue';
 import { loadConfig } from './config';
-import { recordingQueue } from './test-support/queue';
 
 const config = loadConfig();
 const webOrigin = config.WEB_ORIGIN;

@@ -4,8 +4,8 @@ import type { Express } from 'express';
 import request from 'supertest';
 import { expect } from 'vitest';
 import { workspaceResponseSchema } from '@askmydocs/shared';
-import type { Db } from '../db/client';
-import { user } from '../db/schema';
+import type { Db } from '../platform/db/client';
+import { user } from '../platform/db/schema';
 
 export interface TestUser {
   agent: ReturnType<typeof request.agent>;

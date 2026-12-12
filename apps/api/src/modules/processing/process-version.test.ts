@@ -1,15 +1,15 @@
 import { eq } from 'drizzle-orm';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../app';
-import { loadConfig } from '../config';
-import { createDb } from '../db/client';
-import { runMigrations } from '../db/migrate';
-import { chunk, version, versionFile } from '../db/schema';
-import type { ProcessingJob } from '../queue';
-import { type FixturePage, makePdf } from '../test-support/pdf';
-import { recordingQueue } from '../test-support/queue';
-import { type TestUser, testUsers } from '../test-support/users';
+import { createApp } from '../../app';
+import { loadConfig } from '../../platform/config';
+import { createDb } from '../../platform/db/client';
+import { runMigrations } from '../../platform/db/migrate';
+import { chunk, version, versionFile } from '../../platform/db/schema';
+import type { ProcessingJob } from '../../platform/queue';
+import { type FixturePage, makePdf } from '../../test-support/pdf';
+import { recordingQueue } from '../../test-support/queue';
+import { type TestUser, testUsers } from '../../test-support/users';
 import { type Embedder, embeddingModel, loadEmbedder, maxTokens } from './embedder';
 import { runProcessingJob } from './process-version';
 
