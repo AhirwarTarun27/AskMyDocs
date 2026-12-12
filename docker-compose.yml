@@ -22,6 +22,9 @@ services:
   api:
     build: { context: ., target: api }
     init: true
+    # On stop, the API lets Answers still streaming finish for up to 25 s (src/server.ts);
+    # Docker's default 10 s would kill it first.
+    stop_grace_period: 30s
     environment:
       # Inside Docker the database is the db service, not localhost:5433.
       DATABASE_URL: postgres://askmydocs:${POSTGRES_PASSWORD}@db:5432/askmydocs
