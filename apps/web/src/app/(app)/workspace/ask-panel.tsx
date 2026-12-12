@@ -2,9 +2,8 @@
 
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { maxQuestionLength, notFoundAnswer, type Citation } from '@askmydocs/shared';
-import { apiUnreachable, askQuestion, type AskOutcome } from '@/lib/api';
-import { goToLogIn } from '@/lib/auth-client';
-import { useThrowToErrorPage } from '@/lib/use-throw-to-error-page';
+import { askQuestion, type AskOutcome } from '@/lib/api';
+import { useApi } from '@/lib/use-api';
 
 /** One Question and its Answer: text streams in unconfirmed until the outcome arrives. */
 interface Exchange {
@@ -18,7 +17,7 @@ export function AskPanel() {
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [question, setQuestion] = useState('');
   const [pending, setPending] = useState(false);
-  const throwToErrorPage = useThrowToErrorPage();
+  const run = useApi();
 
   const updateLast = (change: (exchange: Exchange) => Exchange) =>
     setExchanges((list) => [...list.slice(0, -1), change(list.at(-1)!)]);
@@ -30,15 +29,13 @@ export function AskPanel() {
     setPending(true);
     setQuestion('');
     setExchanges((list) => [...list, { question: text, streamed: '', outcome: null }]);
-    const result = await askQuestion(text, (delta) =>
-      updateLast((x) => ({ ...x, streamed: x.streamed + delta })),
-    ).catch(throwToErrorPage);
+    const result = await run(
+      askQuestion(text, (delta) => updateLast((x) => ({ ...x, streamed: x.streamed + delta }))),
+    );
     setPending(false);
-    if (!result) return; // Rejected: the error page is showing.
+    if (!result) return; // Going to log in, or the error page is showing.
     if (result.kind === 'ok') return updateLast((x) => ({ ...x, outcome: result.data }));
-    if (result.kind === 'logged-out') return goToLogIn();
-    const message = result.kind === 'error' ? result.message : apiUnreachable;
-    updateLast((x) => ({ ...x, outcome: { kind: 'error', message } }));
+    updateLast((x) => ({ ...x, outcome: { kind: 'error', message: result.message } }));
     setQuestion(text); // Not taken: give the User their Question back.
   }
 

@@ -17,22 +17,19 @@ import {
 export const API_URL = z.url().parse(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000');
 
 /** Shown when a request to the API gets no answer at all. */
-export const apiUnreachable = "Can't reach the API. Check that it is running.";
+const apiUnreachable = "Can't reach the API. Check that it is running.";
 
 /** Shown for a failure whose body is no ApiError, such as a proxy's HTML error page. */
 const apiFailed = 'The request failed. Try again.';
 
 /**
- * What every API call resolves to: the parsed data, no session (401), no answer at all,
- * or a failure with the server's ApiError message. A success whose body breaks the shared
- * contract is a bug, not a result: the call rejects, and the component passes the rejection
- * to useThrowToErrorPage (`src/lib/use-throw-to-error-page.ts`) for error.tsx.
+ * What every API call resolves to: the parsed data, no session (401), or a failure with a
+ * message the User can read (the server's ApiError, or why no answer came). A success whose
+ * body breaks the shared contract is a bug, not a result: the call rejects. Components run
+ * calls through useApi (`src/lib/use-api.ts`), which handles the 401 and the rejection.
  */
 export type ApiResult<T> =
-  | { kind: 'ok'; data: T }
-  | { kind: 'logged-out' }
-  | { kind: 'unreachable' }
-  | { kind: 'error'; message: string };
+  { kind: 'ok'; data: T } | { kind: 'logged-out' } | { kind: 'failed'; message: string };
 
 /** GET /health: whether the API, and the database behind it, can be reached. */
 export function getHealth(): Promise<ApiResult<HealthResponse>> {
@@ -59,7 +56,7 @@ export type AskOutcome =
 /**
  * POST /ask: passes the Answer's unconfirmed text to `onDelta` as it streams, and resolves
  * at the stream's final event (see askEventSchema) with how the Question ended. A dropped
- * connection is `unreachable`, and a stream that ends without a final event is an error.
+ * connection, or a stream that ends without a final event, is a failure.
  */
 export async function askQuestion(
   question: string,
@@ -85,14 +82,14 @@ export async function askQuestion(
         case 'not-found':
           return { kind: 'ok', data: { kind: 'not-found' } };
         case 'error':
-          return { kind: 'error', message: event.error };
+          return { kind: 'failed', message: event.error };
       }
     }
   } catch (err) {
-    if (err instanceof StreamDropped) return { kind: 'unreachable' };
+    if (err instanceof StreamDropped) return { kind: 'failed', message: apiUnreachable };
     throw err;
   }
-  return { kind: 'error', message: answerCutOff };
+  return { kind: 'failed', message: answerCutOff };
 }
 
 const answerCutOff = 'The Answer was cut off. Try again.';
@@ -143,12 +140,12 @@ async function send(
   try {
     res = await fetch(`${API_URL}${path}`, { ...init, credentials: 'include' });
   } catch {
-    return { kind: 'unreachable' };
+    return { kind: 'failed', message: apiUnreachable };
   }
   if (res.status === 401) return { kind: 'logged-out' };
   if (!res.ok && !dataStatuses.includes(res.status)) {
     const body: unknown = await res.json().catch(() => null);
-    return { kind: 'error', message: apiErrorSchema.safeParse(body).data?.error ?? apiFailed };
+    return { kind: 'failed', message: apiErrorSchema.safeParse(body).data?.error ?? apiFailed };
   }
   return { kind: 'ok', data: res };
 }

@@ -53,20 +53,23 @@ describe('calling the API', () => {
   it('reports a network failure as unreachable', async () => {
     stubFetch(() => Promise.reject(new TypeError('fetch failed')));
 
-    expect(await getWorkspace()).toEqual({ kind: 'unreachable' });
+    expect(await getWorkspace()).toEqual({
+      kind: 'failed',
+      message: "Can't reach the API. Check that it is running.",
+    });
   });
 
   it("passes on the server's ApiError message", async () => {
     stubFetch(() => json({ error: 'No such Document.' }, 404));
 
-    expect(await getWorkspace()).toEqual({ kind: 'error', message: 'No such Document.' });
+    expect(await getWorkspace()).toEqual({ kind: 'failed', message: 'No such Document.' });
   });
 
   it('gives a plain message for a failure whose body is no ApiError', async () => {
     stubFetch(() => new Response('<html>Bad gateway</html>', { status: 502 }));
 
     expect(await getWorkspace()).toEqual({
-      kind: 'error',
+      kind: 'failed',
       message: 'The request failed. Try again.',
     });
   });
@@ -118,13 +121,13 @@ describe('asking a Question', () => {
     expect((await ask()).result).toEqual({ kind: 'ok', data: { kind: 'not-found' } });
   });
 
-  it("passes on the server's error event as an error", async () => {
+  it("passes on the server's error event as a failure", async () => {
     stubFetch(() => streamed([ndjson({ type: 'error', error: 'Answers are unavailable.' })]));
 
-    expect((await ask()).result).toEqual({ kind: 'error', message: 'Answers are unavailable.' });
+    expect((await ask()).result).toEqual({ kind: 'failed', message: 'Answers are unavailable.' });
   });
 
-  it('reports a connection dropped mid-Answer as unreachable, not a rejection', async () => {
+  it('reports a connection dropped mid-Answer as a failure, not a rejection', async () => {
     // The first read gets a delta; the connection breaks on the next.
     const pieces = [ndjson({ type: 'delta', text: 'Yes' })];
     stubFetch(
@@ -140,14 +143,17 @@ describe('asking a Question', () => {
         ),
     );
 
-    expect(await ask()).toEqual({ deltas: ['Yes'], result: { kind: 'unreachable' } });
+    expect(await ask()).toEqual({
+      deltas: ['Yes'],
+      result: { kind: 'failed', message: "Can't reach the API. Check that it is running." },
+    });
   });
 
-  it('reports a stream that ends without its final event as an error', async () => {
+  it('reports a stream that ends without its final event as a failure', async () => {
     stubFetch(() => streamed([ndjson({ type: 'delta', text: 'Yes' })]));
 
     expect((await ask()).result).toEqual({
-      kind: 'error',
+      kind: 'failed',
       message: 'The Answer was cut off. Try again.',
     });
   });

@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { inProgressStatuses, type WorkspaceResponse } from '@askmydocs/shared';
-import { apiUnreachable, getWorkspace, type ApiResult } from '@/lib/api';
-import { goToLogIn } from '@/lib/auth-client';
-import { useThrowToErrorPage } from '@/lib/use-throw-to-error-page';
+import { getWorkspace } from '@/lib/api';
+import { useApi, type Settled } from '@/lib/use-api';
 import { AskPanel } from './ask-panel';
 import { DocumentList } from './document-list';
 import { UploadButton } from './upload-button';
@@ -14,19 +13,15 @@ const pollMs = 2000;
 
 /** The signed-in User's workspace. Without a session the API answers 401, and we go to log in. */
 export default function WorkspacePage() {
-  const [state, setState] = useState<{ kind: 'loading' } | ApiResult<WorkspaceResponse>>({
+  const [state, setState] = useState<{ kind: 'loading' } | Settled<WorkspaceResponse>>({
     kind: 'loading',
   });
-  const throwToErrorPage = useThrowToErrorPage();
+  const run = useApi();
 
   // setState runs in the fetch's callback, never synchronously in an effect.
   const load = useCallback(
-    () =>
-      getWorkspace().then(
-        (result) => (result.kind === 'logged-out' ? goToLogIn() : setState(result)),
-        throwToErrorPage,
-      ),
-    [throwToErrorPage],
+    () => run(getWorkspace()).then((result) => result && setState(result)),
+    [run],
   );
 
   useEffect(() => {
@@ -45,8 +40,7 @@ export default function WorkspacePage() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-6 py-12">
       {state.kind === 'loading' && <p className="text-graphite">Loading your workspace...</p>}
-      {state.kind === 'unreachable' && <p className="text-redline">{apiUnreachable}</p>}
-      {state.kind === 'error' && <p className="text-redline">{state.message}</p>}
+      {state.kind === 'failed' && <p className="text-redline">{state.message}</p>}
       {state.kind === 'ok' && (
         // docs/design.md (Layout): Documents on the left, the conversation beside them.
         <div className="grid gap-12 md:grid-cols-[16rem_1fr]">
