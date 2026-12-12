@@ -89,3 +89,9 @@ Where the AI got something wrong, and how it was caught. The brief asks for one 
 - **What the AI did:** chained a stray `python -` into a shell command, which the rules forbid (Python runs only through `uv run`). It waited on stdin and hung the command.
 - **How it was caught:** the command never returned.
 - **Fix:** stopped it by task id; no Python was needed.
+
+### 2026-12-12: A dropped Answer stream replaced the workspace with the error page
+
+- **What the AI did:** wrote `askQuestion` in `apps/web/src/lib/api.ts` so a connection lost mid-Answer made it reject, though its own rule keeps rejections for contract breaks. The error page then replaced the workspace and the conversation was lost. A stream ending without its final event left "Checking citations..." on screen for good.
+- **How it was caught:** an architecture review of the web to API seam.
+- **Fix:** `askQuestion` reads the whole stream and resolves to the outcome: a dropped connection is `unreachable`, a missing final event an error. Tests in `api.test.ts`.

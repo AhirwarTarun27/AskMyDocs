@@ -5,6 +5,7 @@ import {
   documentResponseSchema,
   type AskEvent,
   type AskRequest,
+  type Citation,
   healthResponseSchema,
   workspaceResponseSchema,
   type DocumentResponse,
@@ -51,29 +52,70 @@ export function uploadDocument(file: File): Promise<ApiResult<DocumentResponse>>
   return request('/documents', documentResponseSchema, { method: 'POST', body });
 }
 
+/** How a Question ends: the verified Answer, or the Not-Found Answer. */
+export type AskOutcome =
+  { kind: 'answer'; answer: string; citations: Citation[] } | { kind: 'not-found' };
+
 /**
- * POST /ask: streams the Answer's events to `onEvent` as they arrive (see askEventSchema),
- * and resolves once the stream ends, with `ok` or why the Question was not taken.
+ * POST /ask: passes the Answer's unconfirmed text to `onDelta` as it streams, and resolves
+ * at the stream's final event (see askEventSchema) with how the Question ended. A dropped
+ * connection is `unreachable`, and a stream that ends without a final event is an error.
  */
 export async function askQuestion(
   question: string,
-  onEvent: (event: AskEvent) => void,
-): Promise<ApiResult<null>> {
+  onDelta: (text: string) => void,
+): Promise<ApiResult<AskOutcome>> {
   const started = await send('/ask', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ question } satisfies AskRequest),
   });
   if (started.kind !== 'ok') return started;
-  // The events are newline-delimited JSON; a line may arrive split across reads.
-  const reader = started.data.body!.pipeThrough(new TextDecoderStream()).getReader();
+  try {
+    for await (const event of readEvents(started.data)) {
+      switch (event.type) {
+        case 'delta':
+          onDelta(event.text);
+          break;
+        case 'answer':
+          return {
+            kind: 'ok',
+            data: { kind: 'answer', answer: event.answer, citations: event.citations },
+          };
+        case 'not-found':
+          return { kind: 'ok', data: { kind: 'not-found' } };
+        case 'error':
+          return { kind: 'error', message: event.error };
+      }
+    }
+  } catch (err) {
+    if (err instanceof StreamDropped) return { kind: 'unreachable' };
+    throw err;
+  }
+  return { kind: 'error', message: answerCutOff };
+}
+
+const answerCutOff = 'The Answer was cut off. Try again.';
+
+/** The connection broke while the body was streaming. */
+class StreamDropped extends Error {}
+
+/**
+ * Parses newline-delimited JSON events as they arrive; a line may be split across reads.
+ * A broken connection throws StreamDropped; an event that breaks the contract throws as is.
+ */
+async function* readEvents(res: Response): AsyncGenerator<AskEvent> {
+  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
   let buffered = '';
-  for (let read = await reader.read(); !read.done; read = await reader.read()) {
+  for (;;) {
+    const read = await reader.read().catch(() => {
+      throw new StreamDropped();
+    });
+    if (read.done) return;
     const lines = (buffered + read.value).split('\n');
     buffered = lines.pop()!;
-    for (const line of lines) if (line) onEvent(askEventSchema.parse(JSON.parse(line)));
+    for (const line of lines) if (line) yield askEventSchema.parse(JSON.parse(line));
   }
-  return { kind: 'ok', data: null };
 }
 
 /**

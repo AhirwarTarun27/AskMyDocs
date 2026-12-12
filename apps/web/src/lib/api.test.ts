@@ -88,16 +88,73 @@ describe('calling the API', () => {
 });
 
 describe('asking a Question', () => {
-  it('passes on each event, even when a line arrives split across reads', async () => {
-    const answer: AskEvent = { type: 'answer', answer: 'Yes [C1].', citations: [] };
-    const lines = `${JSON.stringify({ type: 'delta', text: 'Yes' })}\n${JSON.stringify(answer)}\n`;
-    stubFetch(() => streamed([lines.slice(0, 10), lines.slice(10, 40), lines.slice(40)]));
-    const events: AskEvent[] = [];
+  const citation = { marker: 1, documentId: 7, documentName: 'lease.pdf', page: 2, quote: 'Yes.' };
+  const ndjson = (...events: AskEvent[]) => events.map((e) => `${JSON.stringify(e)}\n`).join('');
 
-    expect(await askQuestion('Is it covered?', (e) => events.push(e))).toEqual({
-      kind: 'ok',
-      data: null,
+  /** Asks, collecting the streamed text. */
+  async function ask() {
+    const deltas: string[] = [];
+    const result = await askQuestion('Is it covered?', (text) => deltas.push(text));
+    return { result, deltas };
+  }
+
+  it('streams the text, then resolves to the verified Answer, even with lines split across reads', async () => {
+    const body = ndjson(
+      { type: 'delta', text: 'Yes ' },
+      { type: 'delta', text: '[C1].' },
+      { type: 'answer', answer: 'Yes [C1].', citations: [citation] },
+    );
+    stubFetch(() => streamed([body.slice(0, 10), body.slice(10, 50), body.slice(50)]));
+
+    expect(await ask()).toEqual({
+      deltas: ['Yes ', '[C1].'],
+      result: { kind: 'ok', data: { kind: 'answer', answer: 'Yes [C1].', citations: [citation] } },
     });
-    expect(events).toEqual([{ type: 'delta', text: 'Yes' }, answer]);
+  });
+
+  it('resolves to the Not-Found Answer', async () => {
+    stubFetch(() => streamed([ndjson({ type: 'delta', text: 'Maybe' }, { type: 'not-found' })]));
+
+    expect((await ask()).result).toEqual({ kind: 'ok', data: { kind: 'not-found' } });
+  });
+
+  it("passes on the server's error event as an error", async () => {
+    stubFetch(() => streamed([ndjson({ type: 'error', error: 'Answers are unavailable.' })]));
+
+    expect((await ask()).result).toEqual({ kind: 'error', message: 'Answers are unavailable.' });
+  });
+
+  it('reports a connection dropped mid-Answer as unreachable, not a rejection', async () => {
+    // The first read gets a delta; the connection breaks on the next.
+    const pieces = [ndjson({ type: 'delta', text: 'Yes' })];
+    stubFetch(
+      () =>
+        new Response(
+          new ReadableStream({
+            pull(controller) {
+              const piece = pieces.shift();
+              if (piece) controller.enqueue(new TextEncoder().encode(piece));
+              else controller.error(new TypeError('network error'));
+            },
+          }),
+        ),
+    );
+
+    expect(await ask()).toEqual({ deltas: ['Yes'], result: { kind: 'unreachable' } });
+  });
+
+  it('reports a stream that ends without its final event as an error', async () => {
+    stubFetch(() => streamed([ndjson({ type: 'delta', text: 'Yes' })]));
+
+    expect((await ask()).result).toEqual({
+      kind: 'error',
+      message: 'The Answer was cut off. Try again.',
+    });
+  });
+
+  it('rejects an event that breaks the shared contract', async () => {
+    stubFetch(() => streamed(['{"type":"answer"}\n']));
+
+    await expect(ask()).rejects.toThrow();
   });
 });

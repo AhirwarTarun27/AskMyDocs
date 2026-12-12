@@ -1,34 +1,16 @@
 'use client';
 
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
-import { maxQuestionLength, notFoundAnswer, type AskEvent, type Citation } from '@askmydocs/shared';
-import { apiUnreachable, askQuestion } from '@/lib/api';
+import { maxQuestionLength, notFoundAnswer, type Citation } from '@askmydocs/shared';
+import { apiUnreachable, askQuestion, type AskOutcome } from '@/lib/api';
 import { goToLogIn } from '@/lib/auth-client';
 import { useThrowToErrorPage } from '@/lib/use-throw-to-error-page';
-
-type Outcome =
-  | { kind: 'answer'; answer: string; citations: Citation[] }
-  | { kind: 'not-found' }
-  | { kind: 'error'; message: string };
 
 /** One Question and its Answer: text streams in unconfirmed until the outcome arrives. */
 interface Exchange {
   question: string;
   streamed: string;
-  outcome: Outcome | null;
-}
-
-function applyEvent(exchange: Exchange, event: AskEvent): Exchange {
-  switch (event.type) {
-    case 'delta':
-      return { ...exchange, streamed: exchange.streamed + event.text };
-    case 'answer':
-      return { ...exchange, outcome: { kind: 'answer', ...event } };
-    case 'not-found':
-      return { ...exchange, outcome: { kind: 'not-found' } };
-    case 'error':
-      return { ...exchange, outcome: { kind: 'error', message: event.error } };
-  }
+  outcome: AskOutcome | { kind: 'error'; message: string } | null;
 }
 
 /** The conversation: Questions, their streamed Answers and Verified Citations, and the box to ask. */
@@ -48,11 +30,12 @@ export function AskPanel() {
     setPending(true);
     setQuestion('');
     setExchanges((list) => [...list, { question: text, streamed: '', outcome: null }]);
-    const result = await askQuestion(text, (e) => updateLast((x) => applyEvent(x, e))).catch(
-      throwToErrorPage,
-    );
+    const result = await askQuestion(text, (delta) =>
+      updateLast((x) => ({ ...x, streamed: x.streamed + delta })),
+    ).catch(throwToErrorPage);
     setPending(false);
-    if (!result || result.kind === 'ok') return;
+    if (!result) return; // Rejected: the error page is showing.
+    if (result.kind === 'ok') return updateLast((x) => ({ ...x, outcome: result.data }));
     if (result.kind === 'logged-out') return goToLogIn();
     const message = result.kind === 'error' ? result.message : apiUnreachable;
     updateLast((x) => ({ ...x, outcome: { kind: 'error', message } }));
