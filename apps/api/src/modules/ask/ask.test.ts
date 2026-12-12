@@ -7,13 +7,14 @@ import { createApp } from '../../app';
 import { loadConfig } from '../../platform/config';
 import { createDb } from '../../platform/db/client';
 import { runMigrations } from '../../platform/db/migrate';
-import { version } from '../../platform/db/schema';
+import { chunk, version } from '../../platform/db/schema';
 import { makePdf } from '../../test-support/pdf';
 import { recordingQueue } from '../../test-support/queue';
 import { type TestUser, testUsers } from '../../test-support/users';
 import { loadEmbedder, runProcessingJob } from '../processing';
 import { citationsHeading } from './answer-format';
 import type { AnswerModel, Prompt } from './answer-model';
+import { retrieveChunks } from './data';
 
 const config = loadConfig();
 const webOrigin = config.WEB_ORIGIN;
@@ -153,6 +154,46 @@ describe('POST /ask', () => {
 
     expect(await ask(frank, question)).toEqual([{ type: 'not-found' }]);
     expect(prompts).toEqual([]);
+  });
+
+  it("finds the User's Chunks even when another User's closer Chunks crowd the index", async () => {
+    const heidi = await signUp();
+    const heidisDocument = await uploadDocument(heidi, [warranty]);
+    const ivan = await signUp();
+    const ivansDocument = await uploadDocument(ivan, [warranty, damage]);
+    const [ivansVersion] = await db
+      .select({ id: version.id })
+      .from(version)
+      .where(eq(version.documentId, ivansDocument));
+    const ivansChunks = await db.select().from(chunk).where(eq(chunk.versionId, ivansVersion!.id));
+    // Many near-copies of Ivan's Chunks (identical vectors would tangle the index graph):
+    // the index's nearest candidates are all his.
+    await db.insert(chunk).values(
+      Array.from({ length: 300 }, (_, i) =>
+        ivansChunks.map(({ id: _id, ...c }) => ({
+          ...c,
+          position: 1000 + i * 10 + c.position,
+          embedding: c.embedding.map((x) => x + (Math.random() - 0.5) * 1e-3),
+        })),
+      ).flat(),
+    );
+    // A big table makes Postgres use the HNSW index; a test table is small, so force it. This
+    // passes only while iterative scans are on (pgvector 1.0 default, docs/research/drizzle-pgvector.md).
+    const indexPool = new Pool({
+      connectionString: config.DATABASE_URL,
+      options: '-c enable_seqscan=off -c enable_sort=off',
+    });
+    try {
+      const found = await retrieveChunks(
+        createDb(indexPool),
+        heidi.userId,
+        ivansChunks[0]!.embedding,
+        20,
+      );
+      expect(found.map((c) => c.documentId)).toContain(heidisDocument);
+    } finally {
+      await indexPool.end();
+    }
   });
 
   it('never answers from a Version that is not Ready', async () => {

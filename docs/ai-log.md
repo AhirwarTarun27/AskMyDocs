@@ -101,3 +101,9 @@ Where the AI got something wrong, and how it was caught. The brief asks for one 
 - **What the AI did:** relied on Better Auth's origin check and the SameSite=Lax cookie to stop forged requests. The check covers only `/api/auth/*`, and Lax lets through other origins of the same site, so a multipart `POST /documents` (no CORS preflight) from a sibling subdomain or another localhost port stored a Document as the User.
 - **How it was caught:** an architecture review of the web to API seam; a test then got 201 for a forged upload.
 - **Fix:** `requireWebOrigin` refuses every write on the user routes unless `Origin` is the web app's. Tests in `workspace.test.ts`.
+
+### 2026-12-12: A test "reproduced" a bug that the database did not have
+
+- **What the AI did:** acted on a review finding that another User's Chunks could crowd the HNSW index and leave a User with no results. Its test filled the index with 600 identical copies of one Embedding; the test failed, and the AI added a fix that turns on iterative scans.
+- **How it was caught:** with the fix the test still failed in the full suite. The query plan, and `show hnsw.iterative_scan`, showed pgvector 1.0 already scans iteratively by default (as `docs/research/drizzle-pgvector.md` said); the identical vectors had made a row unreachable.
+- **Fix:** the fix was dropped and the test copies get a tiny random offset; the test now fails only with iterative scans off. Fact added to the research note.

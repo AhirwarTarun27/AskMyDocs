@@ -16,5 +16,6 @@
 
 - **Filtered search can return fewer rows than `LIMIT`.** Retrieval filters by owner and Ready Latest Version, and an HNSW scan visits a limited number of tuples. pgvector 1.0 turns on iterative scans by default (`hnsw.iterative_scan = strict_order`); before 1.0 you must `SET` it yourself. If results still come up short, raise `hnsw.max_scan_tuples` or `hnsw.scan_mem_multiplier`, scoped with `SET LOCAL` inside a transaction.
 - **The hosted database may run an older pgvector.** Check the host's pgvector version at deploy (Phase 2). If it is below 1.0, set `hnsw.iterative_scan` explicitly.
+- **Identical vectors break HNSW test data.** Hundreds of copies of one Embedding left a row unreachable, so a search returned nothing even with iterative scans on. Give test copies a tiny random offset (`modules/ask/ask.test.ts`).
 - **NULL and zero vectors are not indexed** (zero vectors only for cosine distance). Every stored Chunk must have its Embedding.
 - **Postgres major version.** Use the same major version locally and on the host. `pg17` is chosen as the version most free hosts support; confirm when picking the host.
