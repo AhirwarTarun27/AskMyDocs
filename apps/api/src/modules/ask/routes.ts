@@ -1,11 +1,7 @@
 import express from 'express';
-import {
-  type ApiError,
-  type AskEvent,
-  askRequestSchema,
-  maxQuestionLength,
-} from '@askmydocs/shared';
+import { type ApiError, type AskEvent, endpoints, maxQuestionLength } from '@askmydocs/shared';
 import { errorName } from '../../platform/log';
+import { route } from '../../platform/route';
 import { type AskDeps, askQuestion } from './ask';
 
 export interface AskRoutesDeps extends Omit<AskDeps, 'embedder'> {
@@ -17,8 +13,8 @@ export interface AskRoutesDeps extends Omit<AskDeps, 'embedder'> {
 export function askRoutes({ loadEmbedder, ...deps }: AskRoutesDeps) {
   const router = express.Router();
 
-  router.post('/ask', express.json({ limit: '16kb' }), async (req, res) => {
-    const parsed = askRequestSchema.safeParse(req.body);
+  route(router, endpoints.ask, express.json({ limit: '16kb' }), async (req, res) => {
+    const parsed = endpoints.ask.request.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({
         error: `Write a Question of up to ${maxQuestionLength} characters.`,

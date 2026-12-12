@@ -8,7 +8,7 @@ npm workspaces monorepo.
 
 - `apps/web`: Next.js App Router + Tailwind. A client of the Express API only; all data comes over HTTP.
 - `apps/api`: Express API, plus the processing worker (a second entry point in the same code).
-- `packages/shared`: zod schemas for every request and response, used by both apps.
+- `packages/shared`: zod schemas for every request and response, and `endpoints` (each one's method, path and schemas), used by both apps.
 
 Stack: Postgres + pgvector via Drizzle, Better Auth (database sessions), pg-boss job queue, local embeddings (transformers.js, bge-small-en-v1.5), Groq for answers. The reasons live in `docs/adr/`.
 

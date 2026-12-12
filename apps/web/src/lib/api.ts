@@ -1,14 +1,12 @@
 import { z } from 'zod';
 import {
   apiErrorSchema,
-  askEventSchema,
-  documentResponseSchema,
   type AskEvent,
   type AskRequest,
   type Citation,
-  healthResponseSchema,
-  workspaceResponseSchema,
   type DocumentResponse,
+  type Endpoint,
+  endpoints,
   type HealthResponse,
   type WorkspaceResponse,
 } from '@askmydocs/shared';
@@ -33,20 +31,19 @@ export type ApiResult<T> =
 
 /** GET /health: whether the API, and the database behind it, can be reached. */
 export function getHealth(): Promise<ApiResult<HealthResponse>> {
-  // A database outage answers 503 with the health body itself.
-  return request('/health', healthResponseSchema, {}, [503]);
+  return request(endpoints.health);
 }
 
 /** GET /workspace: the signed-in User and their Documents. */
 export function getWorkspace(): Promise<ApiResult<WorkspaceResponse>> {
-  return request('/workspace', workspaceResponseSchema);
+  return request(endpoints.workspace);
 }
 
 /** POST /documents: uploads a PDF as a new Document. */
 export function uploadDocument(file: File): Promise<ApiResult<DocumentResponse>> {
   const body = new FormData();
   body.append('file', file);
-  return request('/documents', documentResponseSchema, { method: 'POST', body });
+  return request(endpoints.uploadDocument, { body });
 }
 
 /** How a Question ends: the verified Answer, or the Not-Found Answer. */
@@ -62,8 +59,7 @@ export async function askQuestion(
   question: string,
   onDelta: (text: string) => void,
 ): Promise<ApiResult<AskOutcome>> {
-  const started = await send('/ask', {
-    method: 'POST',
+  const started = await send(endpoints.ask, {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ question } satisfies AskRequest),
   });
@@ -111,34 +107,33 @@ async function* readEvents(res: Response): AsyncGenerator<AskEvent> {
     if (read.done) return;
     const lines = (buffered + read.value).split('\n');
     buffered = lines.pop()!;
-    for (const line of lines) if (line) yield askEventSchema.parse(JSON.parse(line));
+    for (const line of lines) if (line) yield endpoints.ask.events.parse(JSON.parse(line));
   }
 }
 
 /**
- * The only place the web app calls fetch: always with the session cookie, always parsed.
- * `dataStatuses` lists failure statuses whose body is still `schema`, not an ApiError.
+ * Calls the endpoint and parses a success's body with its `response` schema.
  */
 async function request<T>(
-  path: string,
-  schema: z.ZodType<T>,
-  init: RequestInit = {},
-  dataStatuses: number[] = [],
+  endpoint: Endpoint & { response: z.ZodType<T> },
+  init: Pick<RequestInit, 'body' | 'headers'> = {},
 ): Promise<ApiResult<T>> {
-  const sent = await send(path, init, dataStatuses);
+  const sent = await send(endpoint, init);
   if (sent.kind !== 'ok') return sent;
-  return { kind: 'ok', data: schema.parse(await sent.data.json()) };
+  return { kind: 'ok', data: endpoint.response.parse(await sent.data.json()) };
 }
 
-/** Sends the request and maps every failure to a result; the caller reads the body. */
+/**
+ * The only place the web app calls fetch: at the endpoint's method and path, always with the
+ * session cookie. Maps every failure to a result; the caller reads the body.
+ */
 async function send(
-  path: string,
-  init: RequestInit,
-  dataStatuses: number[] = [],
+  { method, path, dataStatuses = [] }: Endpoint,
+  init: Pick<RequestInit, 'body' | 'headers'>,
 ): Promise<ApiResult<Response>> {
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { ...init, credentials: 'include' });
+    res = await fetch(`${API_URL}${path}`, { ...init, method, credentials: 'include' });
   } catch {
     return { kind: 'failed', message: apiUnreachable };
   }

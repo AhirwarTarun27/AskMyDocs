@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AskEvent, WorkspaceResponse } from '@askmydocs/shared';
-import { API_URL, askQuestion, getHealth, getWorkspace } from './api';
+import { API_URL, askQuestion, getHealth, getWorkspace, uploadDocument } from './api';
 
 const workspace: WorkspaceResponse = {
   user: { name: 'Ada', email: 'ada@example.com' },
@@ -40,8 +40,26 @@ describe('calling the API', () => {
     expect(await getWorkspace()).toEqual({ kind: 'ok', data: workspace });
     expect(fetch).toHaveBeenCalledWith(
       `${API_URL}/workspace`,
-      expect.objectContaining({ credentials: 'include' }),
+      expect.objectContaining({ method: 'GET', credentials: 'include' }),
     );
+  });
+
+  it('uploads the PDF as the form field `file` with POST /documents', async () => {
+    const document = {
+      id: 1,
+      name: 'lease.pdf',
+      status: 'queued',
+      failureReason: null,
+      pageCount: 3,
+      createdAt: '2026-12-12T09:00:00.000Z',
+    } as const;
+    const fetch = stubFetch(() => json({ document }, 201));
+    const file = new File(['%PDF-1.7'], 'lease.pdf', { type: 'application/pdf' });
+
+    expect(await uploadDocument(file)).toEqual({ kind: 'ok', data: { document } });
+    const [url, init] = fetch.mock.calls[0]!;
+    expect([url, init?.method]).toEqual([`${API_URL}/documents`, 'POST']);
+    expect((init?.body as FormData).get('file')).toBeInstanceOf(File);
   });
 
   it('reports a 401 as logged out', async () => {

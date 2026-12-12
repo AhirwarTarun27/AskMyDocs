@@ -7,6 +7,7 @@ Grouped by feature. Only `app.ts` (wiring), `server.ts` and `worker.ts` sit in `
 - `src/modules/<feature>/`: one feature's routes, logic, owner-scoped `data.ts` (invariant 1) and tests. Its `index.ts` is its only public surface: other code imports `modules/<feature>`, never a file inside it, so no module reads another's `data.ts`.
 - `src/platform/`: what every feature shares: `db/`, auth, session, queue, config, log, pdf, the health route.
 - `src/test-support/`: test helpers (fixture PDFs, test Users, a recording queue).
+- Routes mount with `route(router, endpoints.<name>, ...handlers)` (`src/platform/route.ts`), so the method and path come from `endpoints` in `packages/shared`, the table the web client calls from. A new endpoint goes in that table first.
 - Routes stay thin: they parse the request, call a function that returns a result (see `modules/documents/upload.ts`), and map it to a status code.
 
 ## Traps
