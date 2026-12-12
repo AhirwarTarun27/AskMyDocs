@@ -5,6 +5,7 @@ import { inProgressStatuses, type WorkspaceResponse } from '@askmydocs/shared';
 import { apiUnreachable, getWorkspace, type ApiResult } from '@/lib/api';
 import { goToLogIn } from '@/lib/auth-client';
 import { useThrowToErrorPage } from '@/lib/use-throw-to-error-page';
+import { AskPanel } from './ask-panel';
 import { DocumentList } from './document-list';
 import { UploadButton } from './upload-button';
 
@@ -42,19 +43,25 @@ export default function WorkspacePage() {
   }, [inProgress, load]);
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-16">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-6 py-12">
       {state.kind === 'loading' && <p className="text-graphite">Loading your workspace...</p>}
       {state.kind === 'unreachable' && <p className="text-redline">{apiUnreachable}</p>}
       {state.kind === 'error' && <p className="text-redline">{state.message}</p>}
       {state.kind === 'ok' && (
-        <>
-          <div className="flex flex-col gap-1">
-            <h1 className="text-3xl font-semibold tracking-tight text-balance">Documents</h1>
-            <p className="text-sm text-graphite">Signed in as {state.data.user.email}</p>
+        // docs/design.md (Layout): Documents on the left, the conversation beside them.
+        <div className="grid gap-12 md:grid-cols-[16rem_1fr]">
+          <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-1">
+              <h1 className="text-3xl font-semibold tracking-tight text-balance">Documents</h1>
+              <p className="text-sm break-words text-graphite">
+                Signed in as {state.data.user.email}
+              </p>
+            </div>
+            <UploadButton onUploaded={load} />
+            <DocumentList documents={state.data.documents} />
           </div>
-          <UploadButton onUploaded={load} />
-          <DocumentList documents={state.data.documents} />
-        </>
+          <AskPanel />
+        </div>
       )}
     </main>
   );

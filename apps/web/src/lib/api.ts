@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import {
   apiErrorSchema,
+  askEventSchema,
   documentResponseSchema,
+  type AskEvent,
+  type AskRequest,
   healthResponseSchema,
   workspaceResponseSchema,
   type DocumentResponse,
@@ -49,6 +52,31 @@ export function uploadDocument(file: File): Promise<ApiResult<DocumentResponse>>
 }
 
 /**
+ * POST /ask: streams the Answer's events to `onEvent` as they arrive (see askEventSchema),
+ * and resolves once the stream ends, with `ok` or why the Question was not taken.
+ */
+export async function askQuestion(
+  question: string,
+  onEvent: (event: AskEvent) => void,
+): Promise<ApiResult<null>> {
+  const started = await send('/ask', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question } satisfies AskRequest),
+  });
+  if (started.kind !== 'ok') return started;
+  // The events are newline-delimited JSON; a line may arrive split across reads.
+  const reader = started.data.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let buffered = '';
+  for (let read = await reader.read(); !read.done; read = await reader.read()) {
+    const lines = (buffered + read.value).split('\n');
+    buffered = lines.pop()!;
+    for (const line of lines) if (line) onEvent(askEventSchema.parse(JSON.parse(line)));
+  }
+  return { kind: 'ok', data: null };
+}
+
+/**
  * The only place the web app calls fetch: always with the session cookie, always parsed.
  * `dataStatuses` lists failure statuses whose body is still `schema`, not an ApiError.
  */
@@ -58,6 +86,17 @@ async function request<T>(
   init: RequestInit = {},
   dataStatuses: number[] = [],
 ): Promise<ApiResult<T>> {
+  const sent = await send(path, init, dataStatuses);
+  if (sent.kind !== 'ok') return sent;
+  return { kind: 'ok', data: schema.parse(await sent.data.json()) };
+}
+
+/** Sends the request and maps every failure to a result; the caller reads the body. */
+async function send(
+  path: string,
+  init: RequestInit,
+  dataStatuses: number[] = [],
+): Promise<ApiResult<Response>> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, { ...init, credentials: 'include' });
@@ -69,5 +108,5 @@ async function request<T>(
     const body: unknown = await res.json().catch(() => null);
     return { kind: 'error', message: apiErrorSchema.safeParse(body).data?.error ?? apiFailed };
   }
-  return { kind: 'ok', data: schema.parse(await res.json()) };
+  return { kind: 'ok', data: res };
 }
