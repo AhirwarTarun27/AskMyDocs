@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import { memo, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { maxQuestionLength, notFoundAnswer, type Citation } from '@askmydocs/shared';
 import { askQuestion, type AskOutcome } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
@@ -13,7 +13,8 @@ interface Exchange {
 }
 
 /** The conversation: Questions, their streamed Answers and Verified Citations, and the box to ask. */
-export function AskPanel() {
+// memo: the workspace re-renders every 2 s while a Document is Processing; the conversation need not.
+export const AskPanel = memo(function AskPanel() {
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [question, setQuestion] = useState('');
   const [pending, setPending] = useState(false);
@@ -81,9 +82,16 @@ export function AskPanel() {
       </form>
     </section>
   );
-}
+});
 
-function ExchangeView({ id, exchange }: { id: number; exchange: Exchange }) {
+// memo: while an Answer streams, only the last exchange changes.
+const ExchangeView = memo(function ExchangeView({
+  id,
+  exchange,
+}: {
+  id: number;
+  exchange: Exchange;
+}) {
   const { question, streamed, outcome } = exchange;
   return (
     <article className="flex max-w-prose flex-col gap-3">
@@ -106,7 +114,7 @@ function ExchangeView({ id, exchange }: { id: number; exchange: Exchange }) {
       </div>
     </article>
   );
-}
+});
 
 /** The Answer as plain text (never HTML, invariant 5), its [Cn] markers linking to Citations. */
 function AnswerView({
@@ -119,6 +127,9 @@ function AnswerView({
   citations: Citation[];
 }) {
   const anchor = (marker: number) => `answer-${id}-citation-${marker}`;
+  // A marker's link goes to its first Citation.
+  const firstOfMarker = new Map<number, Citation>();
+  for (const c of citations) if (!firstOfMarker.has(c.marker)) firstOfMarker.set(c.marker, c);
   return (
     <div className="flex flex-col gap-4">
       <p className="whitespace-pre-wrap">
@@ -138,9 +149,7 @@ function AnswerView({
         {citations.map((c, i) => (
           <li
             key={i}
-            id={
-              citations.findIndex((o) => o.marker === c.marker) === i ? anchor(c.marker) : undefined
-            }
+            id={firstOfMarker.get(c.marker) === c ? anchor(c.marker) : undefined}
             className="flex flex-col gap-1"
           >
             <blockquote className="font-serif text-lg leading-relaxed">

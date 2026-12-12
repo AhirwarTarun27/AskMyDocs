@@ -3,6 +3,7 @@ import { createApp } from './app';
 import { groqAnswerModel } from './modules/ask';
 import { loadEmbedder } from './modules/processing';
 import { loadConfig } from './platform/config';
+import { errorName } from './platform/log';
 import { runMigrations } from './platform/db/migrate';
 import { pgBossQueue, startBoss } from './platform/queue';
 
@@ -27,6 +28,10 @@ const server = createApp({
   loadEmbedder,
 }).listen(config.API_PORT, () => {
   console.log(`api listening on port ${config.API_PORT}`);
+  // Load the embedding model now, not on the first Question; a failed load retries then.
+  loadEmbedder().catch((err: unknown) =>
+    console.error(`embedding model failed to load: ${errorName(err)}`),
+  );
 });
 
 /** How long Answers still streaming may take to finish once the API is told to stop. */
